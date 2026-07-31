@@ -8,12 +8,12 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/gen2brain/webp"
 	"github.com/hedhyw/rex/pkg/rex"
 	"github.com/pkg/errors"
 	"github.com/rprtr258/xerr"
 
 	"github.com/rprtr258/twitch-emotes-modifier-plugin/modifiers"
-	"github.com/rprtr258/twitch-emotes-modifier-plugin/pkg/webp"
 	"github.com/rprtr258/twitch-emotes-modifier-plugin/repository"
 	"github.com/rprtr258/twitch-emotes-modifier-plugin/repository/seventv"
 )

@@ -5,9 +5,15 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"os"
+	"sync"
+	"time"
 
 	"github.com/rprtr258/xerr"
 )
+
+// without a timeout, http.Get blocks indefinitely when 7tv is unreachable
+var httpClient = &http.Client{Timeout: 10 * time.Second}
 
 type User struct {
 	ID          string `json:"id"`
@@ -106,8 +112,34 @@ type EmoteSet struct {
 
 type Repository struct{}
 
+const (
+	idsFile = "7tv-ids.json"
+	// name->id mapping is user-relative and changes over time, so cached
+	// resolutions are re-fetched from the api after this long
+	emoteIDTTL = 24 * time.Hour
+)
+
+type emoteIDRecord struct {
+	User      string    `json:"user"`
+	EmoteName string    `json:"emoteName"`
+	EmoteID   string    `json:"emoteID"`
+	CreatedAt time.Time `json:"createdAt"`
+}
+
+// guards the single idsFile against concurrent read-modify-write
+var emoteIDsMu sync.Mutex
+
+func loadEmoteIDs() []emoteIDRecord {
+	var records []emoteIDRecord
+	if data, err := os.ReadFile(idsFile); err == nil {
+		_ = json.Unmarshal(data, &records)
+	}
+
+	return records
+}
+
 func (Repository) Download7tvEmote(emoteID, outObjectID string) ([]byte, error) {
-	resp, err := http.Get(fmt.Sprintf("https://cdn.7tv.app/emote/%s/4x", emoteID))
+	resp, err := httpClient.Get(fmt.Sprintf("https://cdn.7tv.app/emote/%s/4x", emoteID))
 	if err != nil {
 		return nil, xerr.New(
 			xerr.Errors{err},
@@ -144,7 +176,7 @@ func (Repository) Download7tvEmote(emoteID, outObjectID string) ([]byte, error) 
 }
 
 func (Repository) GetUser(userID string) (User, error) {
-	userResp, err := http.Get(fmt.Sprintf("https://7tv.io/v3/users/%s", userID))
+	userResp, err := httpClient.Get(fmt.Sprintf("https://7tv.io/v3/users/%s", userID))
 	if err != nil {
 		return User{}, xerr.New(
 			xerr.Errors{err},
@@ -163,7 +195,7 @@ func (Repository) GetUser(userID string) (User, error) {
 }
 
 func (r Repository) GetEmoteSet(userID string) (EmoteSet, error) {
-	userResp, err := http.Get(fmt.Sprintf("https://7tv.io/v3/emote-sets/%s", userID))
+	userResp, err := httpClient.Get(fmt.Sprintf("https://7tv.io/v3/emote-sets/%s", userID))
 	if err != nil {
 		return EmoteSet{}, err
 	}
@@ -177,7 +209,19 @@ func (r Repository) GetEmoteSet(userID string) (EmoteSet, error) {
 	return emoteSet, nil
 }
 
+// GetEmoteID resolves an emote name to the global 7tv emote id. The name is
+// user-relative, so cached resolutions expire after emoteIDTTL.
 func (r Repository) GetEmoteID(userID string, emoteName string) (string, error) {
+	emoteIDsMu.Lock()
+	defer emoteIDsMu.Unlock()
+
+	records := loadEmoteIDs()
+	for _, record := range records {
+		if record.User == userID && record.EmoteName == emoteName && time.Since(record.CreatedAt) < emoteIDTTL {
+			return record.EmoteID, nil
+		}
+	}
+
 	user, err := r.GetUser(userID)
 	if err != nil {
 		return "", xerr.New(
@@ -203,9 +247,38 @@ func (r Repository) GetEmoteID(userID string, emoteName string) (string, error) 
 	}
 
 	for _, emote := range emoteSet.Emotes {
-		if emote.Name == emoteName {
-			return emote.ID, nil
+		if emote.Name != emoteName {
+			continue
 		}
+
+		newRecord := emoteIDRecord{
+			User:      userID,
+			EmoteName: emoteName,
+			EmoteID:   emote.ID,
+			CreatedAt: time.Now(),
+		}
+		replaced := false
+		for i := range records {
+			if records[i].User == userID && records[i].EmoteName == emoteName {
+				records[i] = newRecord
+				replaced = true
+				break
+			}
+		}
+		if !replaced {
+			records = append(records, newRecord)
+		}
+
+		data, err := json.Marshal(records)
+		if err != nil {
+			return "", err
+		}
+
+		if err := os.WriteFile(idsFile, data, 0o666); err != nil {
+			return "", err
+		}
+
+		return emote.ID, nil
 	}
 
 	return "", xerr.New(
