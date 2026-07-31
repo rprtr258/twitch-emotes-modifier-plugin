@@ -1,3 +1,7 @@
+github.com/ebitengine/purego v0.10.1 h1:dewVBCBT2GaMu1SrNTYxQhgQBethzfhiwvZiLGP/qyY=
+github.com/ebitengine/purego v0.10.1/go.mod h1:iIjxzd6CiRiOG0UyXP+V1+jWqUXVjPKLAI0mRfJZTmQ=
+github.com/gen2brain/webp v0.6.4 h1:SUDdmxADOAiPQ+5ylNmuHhuYf2dOi0KgKZHL5vpVCNU=
+github.com/gen2brain/webp v0.6.4/go.mod h1:iGWMaCSw7t3I/Cv9llzEKmpnR36S8lS8VL/ZVjxU0JE=
 github.com/hedhyw/rex v1.1.0 h1:HgCry+uGDj1+/+o0iRsMcx7AuZEbKeRyN8shoKuvpJA=
 github.com/hedhyw/rex v1.1.0/go.mod h1:n9CYz3ztkAp56mrMXw65Q3LeXCO2AZSUvO7VMHsVMF8=
 github.com/labstack/echo/v4 v4.16.6 h1:uEk8Rx5OXXykG3PPaR7UaxZKey+3LFrjoX7acUQFmCw=

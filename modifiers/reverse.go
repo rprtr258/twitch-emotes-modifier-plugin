@@ -2,10 +2,10 @@ package modifiers
 
 import (
 	"image"
-	"time"
+
+	"github.com/gen2brain/webp"
 
 	"github.com/rprtr258/twitch-emotes-modifier-plugin/internal"
-	"github.com/rprtr258/twitch-emotes-modifier-plugin/pkg/webp"
 )
 
 // TODO: maybe rename to mirror{x,y,t}
@@ -14,15 +14,11 @@ type ReverseX struct {
 	In *webp.WEBP
 }
 
-func (m ReverseX) Modify() (*webp.AnimationEncoder, error) {
-	enc, err := webp.NewAnimationEncoder(m.In.CanvasWidth, m.In.CanvasHeight, 0, 0)
-	if err != nil {
-		return nil, err
-	}
-
-	for k, frame := range m.In.Image {
+func (m ReverseX) Modify() (*webp.WEBP, error) {
+	images := make([]image.Image, len(m.In.Image))
+	for k, frame := range internal.ToRGBAs(m.In.Image) {
 		buf := append([]uint8{}, frame.Pix...)
-		for row := range m.In.CanvasHeight {
+		for row := range frame.Rect.Dy() {
 			stride := row * frame.Stride
 			for i, j := 0, frame.Stride-4; i < j; i, j = i+4, j-4 {
 				buf[stride+i+0], buf[stride+j+0] = buf[stride+j+0], buf[stride+i+0]
@@ -32,34 +28,29 @@ func (m ReverseX) Modify() (*webp.AnimationEncoder, error) {
 			}
 		}
 
-		res := &image.RGBA{
+		images[k] = &image.RGBA{
 			Pix:    buf,
 			Stride: frame.Stride,
 			Rect:   frame.Rect,
 		}
-
-		if errI := enc.AddFrame(res, time.Duration(m.In.Timestamp[k])*time.Millisecond); errI != nil {
-			enc.Close()
-			return nil, errI
-		}
 	}
 
-	return enc, nil
+	return &webp.WEBP{
+		Image:     images,
+		Delay:     m.In.Delay,
+		LoopCount: m.In.LoopCount,
+	}, nil
 }
 
 type ReverseY struct {
 	In *webp.WEBP
 }
 
-func (m ReverseY) Modify() (*webp.AnimationEncoder, error) {
-	enc, err := webp.NewAnimationEncoder(m.In.CanvasWidth, m.In.CanvasHeight, 0, 0)
-	if err != nil {
-		return nil, err
-	}
-
-	for k, frame := range m.In.Image {
+func (m ReverseY) Modify() (*webp.WEBP, error) {
+	images := make([]image.Image, len(m.In.Image))
+	for k, frame := range internal.ToRGBAs(m.In.Image) {
 		buf := append([]uint8{}, frame.Pix...)
-		for i, j := 0, m.In.CanvasHeight-1; i < j; i, j = i+1, j-1 {
+		for i, j := 0, frame.Rect.Dy()-1; i < j; i, j = i+1, j-1 {
 			strideI := i * frame.Stride
 			strideJ := j * frame.Stride
 			for k := range frame.Stride {
@@ -67,40 +58,35 @@ func (m ReverseY) Modify() (*webp.AnimationEncoder, error) {
 			}
 		}
 
-		res := &image.RGBA{
+		images[k] = &image.RGBA{
 			Pix:    buf,
 			Stride: frame.Stride,
 			Rect:   frame.Rect,
 		}
-
-		if err := enc.AddFrame(res, time.Duration(m.In.Timestamp[k])*time.Millisecond); err != nil {
-			enc.Close()
-			return nil, err
-		}
 	}
 
-	return enc, nil
+	return &webp.WEBP{
+		Image:     images,
+		Delay:     m.In.Delay,
+		LoopCount: m.In.LoopCount,
+	}, nil
 }
 
 type ReverseT struct {
 	In *webp.WEBP
 }
 
-func (m ReverseT) Modify() (*webp.AnimationEncoder, error) {
-	enc, err := webp.NewAnimationEncoder(m.In.CanvasWidth, m.In.CanvasHeight, 0, 0)
-	if err != nil {
-		return nil, err
+func (m ReverseT) Modify() (*webp.WEBP, error) {
+	timestamps := internal.ReverseTimestamps(m.In.Delay)
+
+	images := make([]image.Image, len(m.In.Image))
+	for i := range m.In.Image {
+		images[i] = m.In.Image[len(m.In.Image)-i-1]
 	}
 
-	timestamps := internal.ReverseTimestamps(m.In.Timestamp)
-
-	for i := range m.In.FrameCount {
-		frame := m.In.Image[m.In.FrameCount-i-1]
-		if err := enc.AddFrame(frame, time.Duration(timestamps[i])*time.Millisecond); err != nil {
-			enc.Close()
-			return nil, err
-		}
-	}
-
-	return enc, nil
+	return &webp.WEBP{
+		Image:     images,
+		Delay:     timestamps,
+		LoopCount: m.In.LoopCount,
+	}, nil
 }

@@ -5,6 +5,7 @@ go 1.26.0
 replace github.com/rprtr258/xerr v0.0.0-20230211150655-bf9b74210eab => ../xerr
 
 require (
+	github.com/gen2brain/webp v0.6.4
 	github.com/hedhyw/rex v1.1.0
 	github.com/labstack/echo/v4 v4.16.6
 	github.com/pkg/errors v0.9.1
@@ -14,6 +15,7 @@ require (
 )
 
 require (
+	github.com/ebitengine/purego v0.10.1 // indirect
 	github.com/labstack/gommon v0.5.0 // indirect
 	github.com/mattn/go-colorable v0.1.16 // indirect
 	github.com/mattn/go-isatty v0.0.24 // indirect
