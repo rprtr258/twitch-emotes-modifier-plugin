@@ -56,7 +56,7 @@ func NewAnimationDecoder(data []byte) (*AnimationDecoder, error) {
 	C.WebPDataInit(ad.cData)
 
 	ad.cData.bytes = (*C.uint8_t)(C.CBytes(data))
-	ad.cData.size = (C.size_t)(len(data))
+	ad.cData.size = C.size_t(len(data))
 
 	ad.c = C.WebPAnimDecoderNew(ad.cData, &ad.opts)
 	if ad.c == nil {

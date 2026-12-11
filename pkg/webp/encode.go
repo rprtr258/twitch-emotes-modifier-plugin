@@ -411,8 +411,10 @@ type destinationManager struct {
 	writer io.Writer
 }
 
-var destinationManagerMapMutex sync.RWMutex
-var destinationManagerMap = make(map[uintptr]*destinationManager)
+var (
+	destinationManagerMapMutex sync.RWMutex
+	destinationManagerMap      = make(map[uintptr]*destinationManager)
+)
 
 // GetDestinationManagerMapLen returns the number of globally working sourceManagers for debug
 func GetDestinationManagerMapLen() int {

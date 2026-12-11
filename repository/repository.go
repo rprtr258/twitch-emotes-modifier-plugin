@@ -39,7 +39,7 @@ func (EmotesRepository) LoadObject(objectID string) (*webp.Animation, error) {
 }
 
 func (EmotesRepository) Save(data []byte, objectID string) error {
-	if err := os.WriteFile(objectID+".webp", data, 0666); err != nil {
+	if err := os.WriteFile(objectID+".webp", data, 0o666); err != nil {
 		return xerr.New(
 			xerr.Errors{err},
 			xerr.Fields{"objectID": objectID},

@@ -47,14 +47,14 @@ func GetDecoderVersion() (v int) {
 // GetInfo retrives width/height from data bytes.
 func GetInfo(data []byte) (width, height int) {
 	var w, h C.int
-	C.WebPGetInfo((*C.uint8_t)(&data[0]), (C.size_t)(len(data)), &w, &h)
+	C.WebPGetInfo((*C.uint8_t)(&data[0]), C.size_t(len(data)), &w, &h)
 	return int(w), int(h)
 }
 
 // GetFeatures returns features as BitstreamFeatures retrived from data stream.
 func GetFeatures(data []byte) (f *BitstreamFeatures, err error) {
 	var cf C.WebPBitstreamFeatures
-	status := C.WebPGetFeatures((*C.uint8_t)(&data[0]), (C.size_t)(len(data)), &cf)
+	status := C.WebPGetFeatures((*C.uint8_t)(&data[0]), C.size_t(len(data)), &cf)
 
 	if status != C.VP8_STATUS_OK {
 		return nil, fmt.Errorf("WebPGetFeatures returns unexpected status: %s", statusString(status))
@@ -79,7 +79,7 @@ func DecodeYUVA(data []byte, options *DecoderOptions) (img *YUVAImage, err error
 	}
 
 	cDataPtr := (*C.uint8_t)(&data[0])
-	cDataSize := (C.size_t)(len(data))
+	cDataSize := C.size_t(len(data))
 
 	// Retrive WebP features from data stream
 	if status := C.WebPGetFeatures(cDataPtr, cDataSize, &config.input); status != C.VP8_STATUS_OK {
@@ -134,7 +134,7 @@ func DecodeRGBA(data []byte, options *DecoderOptions) (img *image.RGBA, err erro
 	}
 
 	cDataPtr := (*C.uint8_t)(&data[0])
-	cDataSize := (C.size_t)(len(data))
+	cDataSize := C.size_t(len(data))
 
 	// Retrive WebP features
 	if status := C.WebPGetFeatures(cDataPtr, cDataSize, &config.input); status != C.VP8_STATUS_OK {
@@ -153,7 +153,7 @@ func DecodeRGBA(data []byte, options *DecoderOptions) (img *image.RGBA, err erro
 	buf := (*C.WebPRGBABuffer)(unsafe.Pointer(&config.output.u[0]))
 	buf.rgba = (*C.uint8_t)(&img.Pix[0])
 	buf.stride = C.int(img.Stride)
-	buf.size = (C.size_t)(len(img.Pix))
+	buf.size = C.size_t(len(img.Pix))
 
 	// Decode
 	if status := C.WebPDecode(cDataPtr, cDataSize, config); status != C.VP8_STATUS_OK {

@@ -68,6 +68,6 @@ const (
 	PreprocessingNone = 0
 	// PreprocessingSegmentSmooth specifies segment-smooth filter.
 	PreprocessingSegmentSmooth = 1
-	//PreprocessingPseudoRandomDithering specifies pseudo-random dithering filter.
+	// PreprocessingPseudoRandomDithering specifies pseudo-random dithering filter.
 	PreprocessingPseudoRandomDithering = 2
 )
