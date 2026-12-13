@@ -138,7 +138,7 @@ func loadEmoteIDs() []emoteIDRecord {
 	return records
 }
 
-func (Repository) Download7tvEmote(emoteID, outObjectID string) ([]byte, error) {
+func (Repository) Download7tvEmote(emoteID string) ([]byte, error) {
 	resp, err := httpClient.Get(fmt.Sprintf("https://cdn.7tv.app/emote/%s/4x", emoteID))
 	if err != nil {
 		return nil, xerr.New(
@@ -156,7 +156,6 @@ func (Repository) Download7tvEmote(emoteID, outObjectID string) ([]byte, error) 
 		)
 	}
 
-	// var extension string
 	switch imageFormat := resp.Header.Get("Content-type"); imageFormat {
 	case "image/webp":
 		// extension = "webp"

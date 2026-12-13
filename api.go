@@ -3,7 +3,6 @@ package main
 import (
 	"net/http"
 	"os"
-	"strings"
 
 	"github.com/labstack/echo/v4"
 	"github.com/labstack/echo/v4/middleware"
@@ -23,22 +22,7 @@ func postHandler(c echo.Context) error {
 		return err
 	}
 
-	prompts := [][]string{}
-	for word := range strings.FieldsSeq(req.Message) {
-		indexes := logic.TokenRE.FindAllIndex([]byte(word), -1)
-		if len(indexes) < 2 ||
-			indexes[0][0] > 0 ||
-			indexes[len(indexes)-1][1] < len(word)-1 {
-			continue
-		}
-
-		tokens := make([]string, len(indexes))
-		for i, idx := range indexes {
-			tokens[i] = word[idx[0]:idx[1]]
-		}
-
-		prompts = append(prompts, tokens)
-	}
+	prompts := logic.ParseMessage(req.Message)
 	if len(prompts) == 0 {
 		return nil
 	}
@@ -53,7 +37,7 @@ func postHandler(c echo.Context) error {
 		}
 		log.Info().
 			Strs("prompt", prompt).
-			Str("resultID", string(resultID)).
+			Str("resultID", resultID).
 			Msg("processed prompt")
 	}
 

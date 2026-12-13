@@ -7,7 +7,7 @@ import (
 )
 
 func runTwemod(query string) error {
-	id, err := logic.ProcessQuery(logic.DefaultUserID, logic.ParseTokens(logic.TokenRE.FindAllString(query, -1)))
+	id, err := logic.ProcessQuery(logic.DefaultUserID, logic.ParseQuery(query))
 	if err != nil {
 		return err
 	}
