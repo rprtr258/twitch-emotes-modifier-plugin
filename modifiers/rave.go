@@ -143,7 +143,7 @@ func (im hueImage) At(x, y int) color.Color {
 
 type Rave struct {
 	// TODO: embed?
-	In *webp.Animation
+	In *webp.WEBP
 }
 
 func (m Rave) Modify() (*webp.AnimationEncoder, error) {

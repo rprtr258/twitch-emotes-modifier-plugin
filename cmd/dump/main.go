@@ -2,14 +2,20 @@ package main
 
 import (
 	"fmt"
+	"io"
 	"log"
 	"os"
 
 	"github.com/rprtr258/twitch-emotes-modifier-plugin/pkg/webp"
 )
 
-func loadEmote(filename string) (*webp.Animation, error) {
-	data, err := os.ReadFile(filename)
+func loadEmote(filename string) (*webp.WEBP, error) {
+	f, err := os.Open(filename)
+	if err != nil {
+		return nil, err
+	}
+
+	data, err := io.ReadAll(f)
 	if err != nil {
 		return nil, err
 	}

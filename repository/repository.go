@@ -18,7 +18,7 @@ func objectErr(err error, message, objectID string) error {
 	)
 }
 
-func (EmotesRepository) LoadObject(objectID string) (*webp.Animation, error) {
+func (EmotesRepository) LoadObject(objectID string) (*webp.WEBP, error) {
 	data, err := os.ReadFile(objectID + ".webp")
 	if err != nil {
 		return nil, objectErr(err, "failed loading object", objectID)

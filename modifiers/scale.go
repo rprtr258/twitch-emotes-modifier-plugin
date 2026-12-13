@@ -10,7 +10,7 @@ import (
 // TODO: maybe rename to mirror{x,y,t}
 type ScaleX struct {
 	// TODO: embed?
-	In    *webp.Animation
+	In    *webp.WEBP
 	Scale float64
 }
 
@@ -49,7 +49,7 @@ func (m ScaleX) Modify() (*webp.AnimationEncoder, error) {
 }
 
 type ScaleY struct {
-	In    *webp.Animation
+	In    *webp.WEBP
 	Scale float64
 }
 
@@ -87,7 +87,7 @@ func (m ScaleY) Modify() (*webp.AnimationEncoder, error) {
 }
 
 type ScaleT struct {
-	In    *webp.Animation
+	In    *webp.WEBP
 	Scale float64
 }
 

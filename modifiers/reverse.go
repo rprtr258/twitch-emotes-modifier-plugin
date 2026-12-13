@@ -11,7 +11,7 @@ import (
 // TODO: maybe rename to mirror{x,y,t}
 type ReverseX struct {
 	// TODO: embed?
-	In *webp.Animation
+	In *webp.WEBP
 }
 
 func (m ReverseX) Modify() (*webp.AnimationEncoder, error) {
@@ -48,7 +48,7 @@ func (m ReverseX) Modify() (*webp.AnimationEncoder, error) {
 }
 
 type ReverseY struct {
-	In *webp.Animation
+	In *webp.WEBP
 }
 
 func (m ReverseY) Modify() (*webp.AnimationEncoder, error) {
@@ -83,7 +83,7 @@ func (m ReverseY) Modify() (*webp.AnimationEncoder, error) {
 }
 
 type ReverseT struct {
-	In *webp.Animation
+	In *webp.WEBP
 }
 
 func (m ReverseT) Modify() (*webp.AnimationEncoder, error) {

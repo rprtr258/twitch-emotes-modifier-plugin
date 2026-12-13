@@ -8,7 +8,7 @@ import (
 
 type SlideIn struct {
 	// TODO: embed?
-	In *webp.Animation
+	In *webp.WEBP
 }
 
 func (m SlideIn) Modify() (*webp.AnimationEncoder, error) {
