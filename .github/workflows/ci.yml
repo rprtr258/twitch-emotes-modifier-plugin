@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  push:
+    branches: ["*"]
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      # pkg/webp is a cgo package and needs libwebp headers to type-check
+      - name: Install libwebp headers
+        run: sudo apt-get update && sudo apt-get install -y libwebp-dev
+
+      - uses: golangci/golangci-lint-action@v9
+
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      # pkg/webp is a cgo package and needs libwebp headers to build
+      - name: Install libwebp headers
+        run: sudo apt-get update && sudo apt-get install -y libwebp-dev
+
+      - name: Run tests
+        run: go test ./...

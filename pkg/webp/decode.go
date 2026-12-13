@@ -10,10 +10,10 @@ static VP8StatusCode CheckDecBuffer(const WebPDecBuffer* const buffer);
 import "C"
 
 import (
-	"errors"
-	"fmt"
 	"image"
 	"unsafe"
+
+	"github.com/pkg/errors"
 )
 
 // DecoderOptions specifies decoding options of WebP.
@@ -57,7 +57,7 @@ func GetFeatures(data []byte) (f *BitstreamFeatures, err error) {
 	status := C.WebPGetFeatures((*C.uint8_t)(&data[0]), C.size_t(len(data)), &cf)
 
 	if status != C.VP8_STATUS_OK {
-		return nil, fmt.Errorf("WebPGetFeatures returns unexpected status: %s", statusString(status))
+		return nil, errors.Errorf("WebPGetFeatures returns unexpected status: %s", statusString(status))
 	}
 
 	f = &BitstreamFeatures{
@@ -83,7 +83,7 @@ func DecodeYUVA(data []byte, options *DecoderOptions) (img *YUVAImage, err error
 
 	// Retrive WebP features from data stream
 	if status := C.WebPGetFeatures(cDataPtr, cDataSize, &config.input); status != C.VP8_STATUS_OK {
-		return nil, fmt.Errorf("could not get features from the data stream, status %s", statusString(status))
+		return nil, errors.Errorf("could not get features from the data stream, status %s", statusString(status))
 	}
 
 	outWidth, outHeight := calcOutputSize(config)
@@ -120,7 +120,7 @@ func DecodeYUVA(data []byte, options *DecoderOptions) (img *YUVAImage, err error
 	}
 
 	if status := C.WebPDecode(cDataPtr, cDataSize, config); status != C.VP8_STATUS_OK {
-		return nil, fmt.Errorf("could not decode data stream, return %s", statusString(status))
+		return nil, errors.Errorf("could not decode data stream, return %s", statusString(status))
 	}
 
 	return
@@ -138,7 +138,7 @@ func DecodeRGBA(data []byte, options *DecoderOptions) (img *image.RGBA, err erro
 
 	// Retrive WebP features
 	if status := C.WebPGetFeatures(cDataPtr, cDataSize, &config.input); status != C.VP8_STATUS_OK {
-		return nil, fmt.Errorf("could not get features from the data stream, status %s", statusString(status))
+		return nil, errors.Errorf("could not get features from the data stream, status %s", statusString(status))
 	}
 
 	// Allocate output image
@@ -157,7 +157,7 @@ func DecodeRGBA(data []byte, options *DecoderOptions) (img *image.RGBA, err erro
 
 	// Decode
 	if status := C.WebPDecode(cDataPtr, cDataSize, config); status != C.VP8_STATUS_OK {
-		return nil, fmt.Errorf("could not decode data stream, return %s", statusString(status))
+		return nil, errors.Errorf("could not decode data stream, return %s", statusString(status))
 	}
 
 	return

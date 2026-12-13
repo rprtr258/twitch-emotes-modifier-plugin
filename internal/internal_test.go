@@ -3,7 +3,7 @@ package internal
 import (
 	"testing"
 
-	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestReverseTimestamps(t *testing.T) {
@@ -25,7 +25,7 @@ func TestReverseTimestamps(t *testing.T) {
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			got := ReverseTimestamps(test.arg)
-			assert.Equal(t, test.want, got)
+			require.Equal(t, test.want, got)
 		})
 	}
 }

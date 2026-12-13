@@ -7,9 +7,10 @@ replace github.com/rprtr258/xerr v0.0.0-20230211150655-bf9b74210eab => ../xerr
 require (
 	github.com/hedhyw/rex v1.1.0
 	github.com/labstack/echo/v4 v4.16.6
+	github.com/pkg/errors v0.9.1
 	github.com/rprtr258/xerr v0.1.4
+	github.com/rs/zerolog v1.35.1
 	github.com/stretchr/testify v1.12.1
-	go.uber.org/zap v1.28.0
 )
 
 require (
@@ -18,7 +19,6 @@ require (
 	github.com/mattn/go-isatty v0.0.24 // indirect
 	github.com/valyala/bytebufferpool v1.0.0 // indirect
 	github.com/valyala/fasttemplate v1.2.2 // indirect
-	go.uber.org/multierr v1.11.0 // indirect
 	go.yaml.in/yaml/v3 v3.0.5 // indirect
 	golang.org/x/crypto v0.61.0 // indirect
 	golang.org/x/net v0.65.0 // indirect

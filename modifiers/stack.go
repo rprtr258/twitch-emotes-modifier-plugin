@@ -1,9 +1,10 @@
 package modifiers
 
 import (
-	"fmt"
 	"image"
 	"time"
+
+	"github.com/pkg/errors"
 
 	"github.com/rprtr258/twitch-emotes-modifier-plugin/internal"
 	"github.com/rprtr258/twitch-emotes-modifier-plugin/pkg/webp"
@@ -30,7 +31,7 @@ func (m StackX) stack(a, b *image.RGBA) *image.RGBA {
 // TODO: fix animation slowdown for some reason for >dup>revt>stackx and >dup>revt>stacky
 func (m StackX) Modify() (*webp.AnimationEncoder, error) {
 	if m.First.CanvasHeight != m.Second.CanvasHeight {
-		return nil, fmt.Errorf("unequal heights on x-stack: %d and %d", m.First.CanvasHeight, m.Second.CanvasHeight)
+		return nil, errors.Errorf("unequal heights on x-stack: %d and %d", m.First.CanvasHeight, m.Second.CanvasHeight)
 	}
 
 	enc, err := webp.NewAnimationEncoder(m.First.CanvasWidth+m.Second.CanvasWidth, m.First.CanvasHeight, 0, 0)
@@ -73,7 +74,7 @@ func (m StackY) stack(a, b *image.RGBA) *image.RGBA {
 
 func (m StackY) Modify() (*webp.AnimationEncoder, error) {
 	if m.First.CanvasWidth != m.Second.CanvasWidth {
-		return nil, fmt.Errorf("unequal widths on y-stack: %d and %d", m.First.CanvasWidth, m.Second.CanvasWidth)
+		return nil, errors.Errorf("unequal widths on y-stack: %d and %d", m.First.CanvasWidth, m.Second.CanvasWidth)
 	}
 
 	enc, err := webp.NewAnimationEncoder(m.First.CanvasWidth, m.First.CanvasHeight+m.Second.CanvasHeight, 0, 0)

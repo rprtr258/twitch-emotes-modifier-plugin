@@ -1,11 +1,12 @@
 package modifiers
 
 import (
-	"fmt"
 	"image"
 	"image/color"
 	"math"
 	"time"
+
+	"github.com/pkg/errors"
 
 	"github.com/rprtr258/twitch-emotes-modifier-plugin/pkg/webp"
 )
@@ -107,7 +108,7 @@ func hs2rgb(hueDegrees float64, saturation float64, lightOrVal float64) (uint16,
 			b = intermediate
 
 		default:
-			panic(fmt.Errorf("hue input %v yielded sector %v", hueDegrees, hueSector))
+			panic(errors.Errorf("hue input %v yielded sector %v", hueDegrees, hueSector))
 		}
 
 		m := lightOrVal - chroma

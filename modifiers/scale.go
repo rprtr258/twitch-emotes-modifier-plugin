@@ -25,9 +25,9 @@ func (m ScaleX) Modify() (*webp.AnimationEncoder, error) {
 
 	for i, frame := range m.In.Image {
 		buf := make([]uint8, stride*m.In.CanvasHeight)
-		for j := 0; j < m.In.CanvasHeight; j++ {
-			for i := 0; i < newWidth; i++ {
-				for k := 0; k < 4; k++ {
+		for j := range m.In.CanvasHeight {
+			for i := range newWidth {
+				for k := range 4 {
 					buf[j*stride+i*4+k] = frame.Pix[j*frame.Stride+int(float64(i)/m.Scale)*4+k]
 				}
 			}
@@ -63,9 +63,9 @@ func (m ScaleY) Modify() (*webp.AnimationEncoder, error) {
 
 	for i, frame := range m.In.Image {
 		buf := make([]uint8, frame.Stride*newHeight)
-		for j := 0; j < newHeight; j++ {
-			for i := 0; i < m.In.CanvasWidth; i++ {
-				for k := 0; k < 4; k++ {
+		for j := range newHeight {
+			for i := range m.In.CanvasWidth {
+				for k := range 4 {
 					buf[j*frame.Stride+i*4+k] = frame.Pix[int(float64(j)/m.Scale)*frame.Stride+i*4+k]
 				}
 			}

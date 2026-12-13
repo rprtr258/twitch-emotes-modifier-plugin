@@ -103,12 +103,12 @@ static int setExact(WebPConfig* webpConfig, int value) {
 import "C"
 
 import (
-	"errors"
-	"fmt"
 	"image"
 	"io"
 	"sync"
 	"unsafe"
+
+	"github.com/pkg/errors"
 )
 
 // Config specifies WebP encoding configuration.
@@ -513,7 +513,7 @@ func EncodeRGBA(w io.Writer, img image.Image, c *Config) (err error) {
 	}
 
 	if C.WebPEncode(&c.c, pic) == 0 {
-		return fmt.Errorf("encoding error: %d", pic.error_code)
+		return errors.Errorf("encoding error: %d", pic.error_code)
 	}
 
 	return
@@ -544,7 +544,7 @@ func EncodeGray(w io.Writer, p *image.Gray, c *Config) (err error) {
 	pic.y_stride = C.int(p.Stride)
 
 	if C.webpEncodeGray(&c.c, pic, (*C.uint8_t)(&p.Pix[0])) == 0 {
-		return fmt.Errorf("encoding error: %d", pic.error_code)
+		return errors.Errorf("encoding error: %d", pic.error_code)
 	}
 
 	return
@@ -584,7 +584,7 @@ func EncodeYUVA(w io.Writer, img *YUVAImage, c *Config) (err error) {
 	}
 
 	if C.webpEncodeYUVA(&c.c, pic, y, u, v, a) == 0 {
-		return fmt.Errorf("encoding error: %d", pic.error_code)
+		return errors.Errorf("encoding error: %d", pic.error_code)
 	}
 	return
 }

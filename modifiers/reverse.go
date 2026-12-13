@@ -20,9 +20,9 @@ func (m ReverseX) Modify() (*webp.AnimationEncoder, error) {
 		return nil, err
 	}
 
-	for i, frame := range m.In.Image {
+	for k, frame := range m.In.Image {
 		buf := append([]uint8{}, frame.Pix...)
-		for row := 0; row < m.In.CanvasHeight; row++ {
+		for row := range m.In.CanvasHeight {
 			stride := row * frame.Stride
 			for i, j := 0, frame.Stride-4; i < j; i, j = i+4, j-4 {
 				buf[stride+i+0], buf[stride+j+0] = buf[stride+j+0], buf[stride+i+0]
@@ -38,9 +38,9 @@ func (m ReverseX) Modify() (*webp.AnimationEncoder, error) {
 			Rect:   frame.Rect,
 		}
 
-		if err := enc.AddFrame(res, time.Duration(m.In.Timestamp[i])*time.Millisecond); err != nil {
+		if errI := enc.AddFrame(res, time.Duration(m.In.Timestamp[k])*time.Millisecond); errI != nil {
 			enc.Close()
-			return nil, err
+			return nil, errI
 		}
 	}
 
@@ -57,12 +57,12 @@ func (m ReverseY) Modify() (*webp.AnimationEncoder, error) {
 		return nil, err
 	}
 
-	for i, frame := range m.In.Image {
+	for k, frame := range m.In.Image {
 		buf := append([]uint8{}, frame.Pix...)
 		for i, j := 0, m.In.CanvasHeight-1; i < j; i, j = i+1, j-1 {
 			strideI := i * frame.Stride
 			strideJ := j * frame.Stride
-			for k := 0; k < frame.Stride; k++ {
+			for k := range frame.Stride {
 				buf[strideI+k], buf[strideJ+k] = buf[strideJ+k], buf[strideI+k]
 			}
 		}
@@ -73,7 +73,7 @@ func (m ReverseY) Modify() (*webp.AnimationEncoder, error) {
 			Rect:   frame.Rect,
 		}
 
-		if err := enc.AddFrame(res, time.Duration(m.In.Timestamp[i])*time.Millisecond); err != nil {
+		if err := enc.AddFrame(res, time.Duration(m.In.Timestamp[k])*time.Millisecond); err != nil {
 			enc.Close()
 			return nil, err
 		}
@@ -94,7 +94,7 @@ func (m ReverseT) Modify() (*webp.AnimationEncoder, error) {
 
 	timestamps := internal.ReverseTimestamps(m.In.Timestamp)
 
-	for i := 0; i < m.In.FrameCount; i++ {
+	for i := range m.In.FrameCount {
 		frame := m.In.Image[m.In.FrameCount-i-1]
 		if err := enc.AddFrame(frame, time.Duration(timestamps[i])*time.Millisecond); err != nil {
 			enc.Close()

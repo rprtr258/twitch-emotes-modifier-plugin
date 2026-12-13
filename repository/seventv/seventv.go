@@ -90,7 +90,7 @@ type EmoteSet struct {
 					Format     string `json:"format"`
 				} `json:"files"`
 			} `json:"host"`
-		} `json:"data,omitempty"`
+		} `json:"data"`
 	} `json:"emotes"`
 	EmoteCount int `json:"emote_count"`
 	Capacity   int `json:"capacity"`

@@ -21,11 +21,11 @@ static void free_WebPPicture(WebPPicture* webpPicture) {
 import "C"
 
 import (
-	"errors"
-	"fmt"
 	"image"
 	"time"
 	"unsafe"
+
+	"github.com/pkg/errors"
 )
 
 // AnimationEncoder encodes multiple images into an animated WebP.
@@ -92,7 +92,7 @@ func (ae *AnimationEncoder) AddFrame(img image.Image, timestamp time.Duration) e
 	}
 
 	if C.WebPAnimEncoderAdd(ae.c, pic, ts, nil) == 0 {
-		return fmt.Errorf(
+		return errors.Errorf(
 			"encoding error: %d - %s",
 			pic.error_code,
 			C.GoString(C.WebPAnimEncoderGetError(ae.c)),
