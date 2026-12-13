@@ -110,7 +110,33 @@ type EmoteSet struct {
 	} `json:"owner"`
 }
 
-type Repository struct{}
+// Repository talks to the 7tv api and cdn. The zero value targets the
+// production endpoints; APIURL/CDNURL override them for tests.
+type Repository struct {
+	// APIURL is the base URL of the 7tv http api.
+	APIURL string
+	// CDNURL is the base URL of the 7tv emote cdn.
+	CDNURL string
+}
+
+const (
+	productionAPIURL = "https://7tv.io"
+	productionCDNURL = "https://cdn.7tv.app"
+)
+
+func (r Repository) apiURL() string {
+	if r.APIURL != "" {
+		return r.APIURL
+	}
+	return productionAPIURL
+}
+
+func (r Repository) cdnURL() string {
+	if r.CDNURL != "" {
+		return r.CDNURL
+	}
+	return productionCDNURL
+}
 
 const (
 	idsFile = "7tv-ids.json"
@@ -138,8 +164,8 @@ func loadEmoteIDs() []emoteIDRecord {
 	return records
 }
 
-func (Repository) Download7tvEmote(emoteID string) ([]byte, error) {
-	resp, err := httpClient.Get(fmt.Sprintf("https://cdn.7tv.app/emote/%s/4x", emoteID))
+func (r Repository) Download7tvEmote(emoteID string) ([]byte, error) {
+	resp, err := httpClient.Get(fmt.Sprintf("%s/emote/%s/4x", r.cdnURL(), emoteID))
 	if err != nil {
 		return nil, xerr.New(
 			xerr.Errors{err},
@@ -174,8 +200,8 @@ func (Repository) Download7tvEmote(emoteID string) ([]byte, error) {
 	return data, nil
 }
 
-func (Repository) GetUser(userID string) (User, error) {
-	userResp, err := httpClient.Get(fmt.Sprintf("https://7tv.io/v3/users/%s", userID))
+func (r Repository) GetUser(userID string) (User, error) {
+	userResp, err := httpClient.Get(fmt.Sprintf("%s/v3/users/%s", r.apiURL(), userID))
 	if err != nil {
 		return User{}, xerr.New(
 			xerr.Errors{err},
@@ -193,8 +219,8 @@ func (Repository) GetUser(userID string) (User, error) {
 	return user, nil
 }
 
-func (r Repository) GetEmoteSet(userID string) (EmoteSet, error) {
-	userResp, err := httpClient.Get(fmt.Sprintf("https://7tv.io/v3/emote-sets/%s", userID))
+func (r Repository) GetEmoteSet(emoteSetID string) (EmoteSet, error) {
+	userResp, err := httpClient.Get(fmt.Sprintf("%s/v3/emote-sets/%s", r.apiURL(), emoteSetID))
 	if err != nil {
 		return EmoteSet{}, err
 	}
