@@ -6,15 +6,15 @@ import (
 	"github.com/gen2brain/webp"
 	"github.com/pkg/errors"
 
-	"github.com/rprtr258/twitch-emotes-modifier-plugin/internal"
+	"github.com/rprtr258/twitch-emotes-modifier-plugin/internal/anim"
 )
 
 // Over blends the second emote over the first one, frame by frame, so both
 // animations stay in sync.
 // TODO: maybe rename to stackz
 func Over(first, second *webp.WEBP) (*webp.WEBP, error) {
-	firstFrame := internal.RGBA(first.Image[0])
-	secondFrame := internal.RGBA(second.Image[0])
+	firstFrame := anim.RGBA(first.Image[0])
+	secondFrame := anim.RGBA(second.Image[0])
 	if firstFrame.Rect.Dx() != secondFrame.Rect.Dx() ||
 		firstFrame.Rect.Dy() != secondFrame.Rect.Dy() {
 		return nil, errors.Errorf(
@@ -24,13 +24,13 @@ func Over(first, second *webp.WEBP) (*webp.WEBP, error) {
 		)
 	}
 
-	mergedTimestamps := internal.MergeTimeSeries(first.Delay, second.Delay)
+	mergedTimestamps := anim.MergeTimeSeries(first.Delay, second.Delay)
 
 	images := make([]image.Image, len(mergedTimestamps))
 	delays := make([]int, len(mergedTimestamps))
 	for k, ts := range mergedTimestamps {
-		firstFrame := internal.RGBA(first.Image[ts.Frames[0]])
-		secondFrame := internal.RGBA(second.Image[ts.Frames[1]])
+		firstFrame := anim.RGBA(first.Image[ts.Frames[0]])
+		secondFrame := anim.RGBA(second.Image[ts.Frames[1]])
 		// buffer must be freshly allocated per frame: frames are stored by
 		// reference, so a reused buffer would make all frames the same image
 		buf := append([]uint8{}, firstFrame.Pix...)

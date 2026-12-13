@@ -1,3 +1,5 @@
+// Package repository implements the local content-addressed webp object
+// store: emotes and their modified derivatives live as <sha1>.webp files.
 package repository
 
 import (

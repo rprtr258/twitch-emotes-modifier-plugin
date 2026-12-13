@@ -6,12 +6,12 @@ import (
 
 	"github.com/gen2brain/webp"
 
-	"github.com/rprtr258/twitch-emotes-modifier-plugin/internal"
+	"github.com/rprtr258/twitch-emotes-modifier-plugin/internal/anim"
 )
 
 // Shake offsets every frame by a random shift within half the frame size.
 func Shake(in *webp.WEBP) (*webp.WEBP, error) {
-	first := internal.RGBA(in.Image[0])
+	first := anim.RGBA(in.Image[0])
 	width := first.Rect.Dx()
 	height := first.Rect.Dy()
 

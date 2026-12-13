@@ -1,4 +1,6 @@
-package internal
+// Package anim provides webp animation frame math: delay/timestamp
+// merging and frame iteration helpers.
+package anim
 
 import (
 	"image"

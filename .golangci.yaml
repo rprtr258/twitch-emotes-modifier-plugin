@@ -13,6 +13,7 @@ linters:
   default: none
   enable:
     - asciicheck
+    - depguard
     - errcheck
     - forbidigo
     - goconst
@@ -45,6 +46,50 @@ linters:
       disable:
         - newexpr
         - any
+    depguard:
+      rules:
+        # internal/anim is pure frame math: no domain packages, no webp
+        # container type, stdlib images only
+        anim-pure:
+          files:
+            - "**/internal/anim/**"
+          deny:
+            - pkg: github.com/rprtr258/twitch-emotes-modifier-plugin
+              desc: internal/anim must not depend on the rest of the module
+            - pkg: github.com/gen2brain/webp
+              desc: internal/anim works on image.Image, not on the webp container
+        # modifiers are pure transforms: no interpreter, no storage, no
+        # transport, no network
+        modifiers-pure:
+          files:
+            - "**/modifiers/**"
+          deny:
+            - pkg: github.com/rprtr258/twitch-emotes-modifier-plugin/internal/logic
+              desc: modifiers must not depend on the interpreter
+            - pkg: github.com/rprtr258/twitch-emotes-modifier-plugin/repository
+              desc: modifiers are pure transforms, no storage or 7tv access
+            - pkg: github.com/labstack/echo
+              desc: transport stays in the root main package
+            - pkg: net/http
+              desc: modifiers are pure transforms, no network
+        # storage adapters never depend on the domain layers
+        storage-adapter:
+          files:
+            - "**/repository/**"
+          deny:
+            - pkg: github.com/rprtr258/twitch-emotes-modifier-plugin/internal/logic
+              desc: storage adapters must not depend on the interpreter
+            - pkg: github.com/rprtr258/twitch-emotes-modifier-plugin/modifiers
+              desc: storage adapters must not depend on transforms
+            - pkg: github.com/labstack/echo
+              desc: transport stays in the root main package
+        # the interpreter orchestrates domain layers, never transport
+        logic-no-transport:
+          files:
+            - "**/internal/logic/**"
+          deny:
+            - pkg: github.com/labstack/echo
+              desc: transport stays in the root main package
     revive:
       rules:
         - name: exported

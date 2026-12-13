@@ -6,7 +6,7 @@ import (
 	"github.com/gen2brain/webp"
 	"github.com/pkg/errors"
 
-	"github.com/rprtr258/twitch-emotes-modifier-plugin/internal"
+	"github.com/rprtr258/twitch-emotes-modifier-plugin/internal/anim"
 )
 
 func concatX(a, b *image.RGBA) *image.RGBA {
@@ -27,8 +27,8 @@ func concatX(a, b *image.RGBA) *image.RGBA {
 // frame so both stay in sync.
 // TODO: fix animation slowdown for some reason for >dup>revt>stackx and >dup>revt>stacky
 func StackX(first, second *webp.WEBP) (*webp.WEBP, error) {
-	firstFrame := internal.RGBA(first.Image[0])
-	secondFrame := internal.RGBA(second.Image[0])
+	firstFrame := anim.RGBA(first.Image[0])
+	secondFrame := anim.RGBA(second.Image[0])
 	if firstFrame.Rect.Dy() != secondFrame.Rect.Dy() {
 		return nil, errors.Errorf(
 			"unequal heights on x-stack: %d and %d",
@@ -36,15 +36,15 @@ func StackX(first, second *webp.WEBP) (*webp.WEBP, error) {
 		)
 	}
 
-	mergedTimestamps := internal.MergeTimeSeries(first.Delay, second.Delay)
+	mergedTimestamps := anim.MergeTimeSeries(first.Delay, second.Delay)
 
 	images := make([]image.Image, len(mergedTimestamps))
 	delays := make([]int, len(mergedTimestamps))
 	// TODO: cache same frames stacked
 	for i, ts := range mergedTimestamps {
 		images[i] = concatX(
-			internal.RGBA(first.Image[ts.Frames[0]]),
-			internal.RGBA(second.Image[ts.Frames[1]]),
+			anim.RGBA(first.Image[ts.Frames[0]]),
+			anim.RGBA(second.Image[ts.Frames[1]]),
 		)
 		delays[i] = ts.Delay
 	}
@@ -71,8 +71,8 @@ func concatY(a, b *image.RGBA) *image.RGBA {
 // StackY places two emotes one above the other, merging their animations
 // frame by frame so both stay in sync.
 func StackY(first, second *webp.WEBP) (*webp.WEBP, error) {
-	firstFrame := internal.RGBA(first.Image[0])
-	secondFrame := internal.RGBA(second.Image[0])
+	firstFrame := anim.RGBA(first.Image[0])
+	secondFrame := anim.RGBA(second.Image[0])
 	if firstFrame.Rect.Dx() != secondFrame.Rect.Dx() {
 		return nil, errors.Errorf(
 			"unequal widths on y-stack: %d and %d",
@@ -80,15 +80,15 @@ func StackY(first, second *webp.WEBP) (*webp.WEBP, error) {
 		)
 	}
 
-	mergedTimestamps := internal.MergeTimeSeries(first.Delay, second.Delay)
+	mergedTimestamps := anim.MergeTimeSeries(first.Delay, second.Delay)
 
 	// TODO: cache same frames stacked
 	images := make([]image.Image, len(mergedTimestamps))
 	delays := make([]int, len(mergedTimestamps))
 	for i, ts := range mergedTimestamps {
 		images[i] = concatY(
-			internal.RGBA(first.Image[ts.Frames[0]]),
-			internal.RGBA(second.Image[ts.Frames[1]]),
+			anim.RGBA(first.Image[ts.Frames[0]]),
+			anim.RGBA(second.Image[ts.Frames[1]]),
 		)
 		delays[i] = ts.Delay
 	}

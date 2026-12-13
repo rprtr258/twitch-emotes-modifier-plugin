@@ -1,3 +1,5 @@
+// Package seventv is a client for the 7tv api and cdn: user emote-set
+// lookup, emote name resolution with a local ttl cache, and downloads.
 package seventv
 
 import (

@@ -5,18 +5,18 @@ import (
 
 	"github.com/gen2brain/webp"
 
-	"github.com/rprtr258/twitch-emotes-modifier-plugin/internal"
+	"github.com/rprtr258/twitch-emotes-modifier-plugin/internal/anim"
 )
 
 // ScaleX scales every frame along the x axis by the given factor.
 func ScaleX(in *webp.WEBP, scale float64) (*webp.WEBP, error) {
-	first := internal.RGBA(in.Image[0])
+	first := anim.RGBA(in.Image[0])
 	newWidth := int(float64(first.Rect.Dx()) * scale)
 	stride := newWidth * 4
 	height := first.Rect.Dy()
 
 	images := make([]image.Image, len(in.Image))
-	for k, frame := range internal.ToRGBAs(in.Image) {
+	for k, frame := range anim.ToRGBAs(in.Image) {
 		buf := make([]uint8, stride*height)
 		for j := range height {
 			for i := range newWidth {
@@ -42,12 +42,12 @@ func ScaleX(in *webp.WEBP, scale float64) (*webp.WEBP, error) {
 
 // ScaleY scales every frame along the y axis by the given factor.
 func ScaleY(in *webp.WEBP, scale float64) (*webp.WEBP, error) {
-	first := internal.RGBA(in.Image[0])
+	first := anim.RGBA(in.Image[0])
 	newHeight := int(float64(first.Rect.Dy()) * scale)
 	width := first.Rect.Dx()
 
 	images := make([]image.Image, len(in.Image))
-	for i, frame := range internal.ToRGBAs(in.Image) {
+	for i, frame := range anim.ToRGBAs(in.Image) {
 		buf := make([]uint8, frame.Stride*newHeight)
 		for j := range newHeight {
 			for i := range width {

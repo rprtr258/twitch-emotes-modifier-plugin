@@ -5,7 +5,7 @@ import (
 
 	"github.com/gen2brain/webp"
 
-	"github.com/rprtr258/twitch-emotes-modifier-plugin/internal"
+	"github.com/rprtr258/twitch-emotes-modifier-plugin/internal/anim"
 )
 
 // TODO: maybe rename to mirror{x,y,t}
@@ -13,7 +13,7 @@ import (
 // ReverseX mirrors every frame along the x axis.
 func ReverseX(in *webp.WEBP) (*webp.WEBP, error) {
 	images := make([]image.Image, len(in.Image))
-	for k, frame := range internal.ToRGBAs(in.Image) {
+	for k, frame := range anim.ToRGBAs(in.Image) {
 		buf := append([]uint8{}, frame.Pix...)
 		for row := range frame.Rect.Dy() {
 			stride := row * frame.Stride
@@ -42,7 +42,7 @@ func ReverseX(in *webp.WEBP) (*webp.WEBP, error) {
 // ReverseY mirrors every frame along the y axis.
 func ReverseY(in *webp.WEBP) (*webp.WEBP, error) {
 	images := make([]image.Image, len(in.Image))
-	for k, frame := range internal.ToRGBAs(in.Image) {
+	for k, frame := range anim.ToRGBAs(in.Image) {
 		buf := append([]uint8{}, frame.Pix...)
 		for i, j := 0, frame.Rect.Dy()-1; i < j; i, j = i+1, j-1 {
 			strideI := i * frame.Stride
