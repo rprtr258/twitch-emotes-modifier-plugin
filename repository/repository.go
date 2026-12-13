@@ -18,22 +18,36 @@ func objectErr(err error, message, objectID string) error {
 	)
 }
 
-func (EmotesRepository) LoadObject(objectID string) (*webp.WEBP, error) {
-	data, err := os.Open(objectID + ".webp")
+// LoadFile decodes an animation from a webp file at the given path.
+func LoadFile(filename string) (*webp.WEBP, error) {
+	data, err := os.Open(filename)
 	if err != nil {
-		return nil, objectErr(err, "failed loading object", objectID)
+		return nil, err
 	}
 	defer data.Close()
 
 	anim, err := webp.DecodeAll(data)
 	if err != nil {
-		return nil, objectErr(err, "failed creating decoder", objectID)
+		return nil, xerr.New(
+			xerr.Message("failed creating decoder"),
+			xerr.Errors{err},
+		)
 	}
 
 	return anim, nil
 }
 
-func (EmotesRepository) Save(data []byte, objectID string) error {
+func (EmotesRepository) LoadObject(objectID string) (*webp.WEBP, error) {
+	anim, err := LoadFile(objectID + ".webp")
+	if err != nil {
+		return nil, objectErr(err, "failed loading object", objectID)
+	}
+
+	return anim, nil
+}
+
+// SaveRaw stores encoded webp bytes in the object store.
+func (EmotesRepository) SaveRaw(data []byte, objectID string) error {
 	if err := os.WriteFile(objectID+".webp", data, 0o666); err != nil {
 		return xerr.New(
 			xerr.Errors{err},
@@ -50,7 +64,7 @@ func (r EmotesRepository) SaveObject(enc *webp.WEBP, objectID string) error {
 		return err
 	}
 
-	if err := r.Save(data.Bytes(), objectID); err != nil {
+	if err := r.SaveRaw(data.Bytes(), objectID); err != nil {
 		return err
 	}
 

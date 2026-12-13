@@ -2,30 +2,13 @@ package main
 
 import (
 	"fmt"
-	"os"
-
-	"github.com/gen2brain/webp"
 
 	"github.com/rprtr258/twitch-emotes-modifier-plugin/internal"
+	"github.com/rprtr258/twitch-emotes-modifier-plugin/repository"
 )
 
-func loadEmote(filename string) (*webp.WEBP, error) {
-	f, err := os.Open(filename)
-	if err != nil {
-		return nil, err
-	}
-	defer f.Close()
-
-	anim, err := webp.DecodeAll(f)
-	if err != nil {
-		return nil, err
-	}
-
-	return anim, nil
-}
-
 func runDump(filename string) error {
-	img, err := loadEmote(filename)
+	img, err := repository.LoadFile(filename)
 	if err != nil {
 		return err
 	}

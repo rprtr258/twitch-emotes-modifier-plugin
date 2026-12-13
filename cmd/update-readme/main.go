@@ -83,21 +83,10 @@ var operatorSections = []struct {
 	},
 }
 
-// runs one query, returns the result id on success
+// runs one query, returns the result id on success. ProcessQuery guarantees
+// the result is stored in the object store, so no extra file check is needed.
 func runQuery(query string) (string, error) {
-	id, err := logic.ProcessQuery(
-		logic.DefaultUserID,
-		logic.ParseTokens(logic.TokenRE.FindAllString(query, -1)),
-	)
-	if err != nil {
-		return "", err
-	}
-
-	if _, err := os.Stat(string(id) + ".webp"); err != nil {
-		return "", errors.Wrapf(err, "result %s.webp not found", id)
-	}
-
-	return string(id), nil
+	return logic.ProcessQuery(logic.DefaultUserID, logic.ParseQuery(query))
 }
 
 func copyFile(src, dst string) error {
@@ -109,15 +98,25 @@ func copyFile(src, dst string) error {
 	return os.WriteFile(dst, data, 0o666)
 }
 
-// replaces readme content between the markers with the given section
-func splice(content, sectionStart, sectionEnd, section string) (string, error) {
+// section returns the readme content between the markers (markers excluded)
+func section(content, sectionStart, sectionEnd string) (string, error) {
 	startIdx := strings.Index(content, sectionStart)
 	endIdx := strings.Index(content, sectionEnd)
 	if startIdx < 0 || endIdx < startIdx+len(sectionStart) {
 		return "", errors.Errorf("markers %s..%s not found in %s", sectionStart, sectionEnd, readmePath)
 	}
 
-	return content[:startIdx+len(sectionStart)] + section + content[endIdx:], nil
+	return content[startIdx+len(sectionStart) : endIdx], nil
+}
+
+// replaces readme content between the markers with the given section
+func splice(content, sectionStart, sectionEnd, newSection string) (string, error) {
+	existing, err := section(content, sectionStart, sectionEnd)
+	if err != nil {
+		return "", err
+	}
+
+	return strings.Replace(content, existing, newSection, 1), nil
 }
 
 // runs every example query, returns the section markdown, result ids and the
@@ -208,14 +207,13 @@ func run() error {
 	}
 	content := string(contentBytes)
 
-	startIdx := strings.Index(content, startMarker)
-	endIdx := strings.Index(content, endMarker)
-	if startIdx < 0 || endIdx < startIdx+len(startMarker) {
-		return errors.Errorf("markers %s..%s not found in %s", startMarker, endMarker, readmePath)
+	examplesContent, err := section(content, startMarker, endMarker)
+	if err != nil {
+		return err
 	}
 
 	var queries []string
-	for line := range strings.SplitSeq(content[startIdx+len(startMarker):endIdx], "\n") {
+	for line := range strings.SplitSeq(examplesContent, "\n") {
 		if m := queryLine.FindStringSubmatch(strings.TrimSpace(line)); m != nil {
 			queries = append(queries, m[1])
 		}

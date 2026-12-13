@@ -134,7 +134,7 @@ func emote(userID string, emoteToken token) (*webp.WEBP, error) {
 				return nil, err
 			}
 
-			if err := emotesRepo.Save(data, emoteID); err != nil {
+			if err := emotesRepo.SaveRaw(data, emoteID); err != nil {
 				return nil, err
 			}
 		}
