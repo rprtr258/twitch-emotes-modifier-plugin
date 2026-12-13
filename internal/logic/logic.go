@@ -164,7 +164,7 @@ func bench(message string) func() {
 	}
 }
 
-func emote(userID string, emoteToken token) (*webp.Animation, error) {
+func emote(userID string, emoteToken token) (*webp.WEBP, error) {
 	var emotesRepo repository.EmotesRepository
 	var seventvRepo seventv.Repository
 
@@ -179,7 +179,7 @@ func emote(userID string, emoteToken token) (*webp.Animation, error) {
 			return nil, err
 		}
 
-		if !emotesRepo.IsCached(string(tok)) {
+		if !emotesRepo.IsCached(emoteID) {
 			data, err := seventvRepo.Download7tvEmote(emoteID, emoteID)
 			if err != nil {
 				return nil, err
@@ -203,7 +203,7 @@ func linearTokenHandler(
 	userID string,
 	stack *stack,
 	modifierName modifierToken,
-	construct func(float64, *webp.Animation) modifiers.Modifier,
+	construct func(float64, *webp.WEBP) modifiers.Modifier,
 ) error {
 	var emotesRepo repository.EmotesRepository
 
@@ -241,7 +241,7 @@ func unaryTokenHandler(
 	userID string,
 	stack *stack,
 	modifierName modifierToken,
-	construct func(*webp.Animation) modifiers.Modifier,
+	construct func(*webp.WEBP) modifiers.Modifier,
 ) error {
 	var emotesRepo repository.EmotesRepository
 
@@ -292,7 +292,7 @@ func binaryTokenHandler(
 	userID string,
 	stack *stack,
 	modifierName modifierToken,
-	construct func(a, b *webp.Animation) modifiers.Modifier,
+	construct func(a, b *webp.WEBP) modifiers.Modifier,
 ) error {
 	var emotesRepo repository.EmotesRepository
 
@@ -361,7 +361,7 @@ func ProcessQuery(userID string, tokens []token) (intermediateEmoteToken, error)
 					userID,
 					&stack,
 					token,
-					func(in *webp.Animation) modifiers.Modifier {
+					func(in *webp.WEBP) modifiers.Modifier {
 						return modifiers.ReverseX{
 							In: in,
 						}
@@ -374,7 +374,7 @@ func ProcessQuery(userID string, tokens []token) (intermediateEmoteToken, error)
 					userID,
 					&stack,
 					token,
-					func(in *webp.Animation) modifiers.Modifier {
+					func(in *webp.WEBP) modifiers.Modifier {
 						return modifiers.ReverseY{
 							In: in,
 						}
@@ -387,7 +387,7 @@ func ProcessQuery(userID string, tokens []token) (intermediateEmoteToken, error)
 					userID,
 					&stack,
 					token,
-					func(in *webp.Animation) modifiers.Modifier {
+					func(in *webp.WEBP) modifiers.Modifier {
 						return modifiers.ReverseT{
 							In: in,
 						}
@@ -400,7 +400,7 @@ func ProcessQuery(userID string, tokens []token) (intermediateEmoteToken, error)
 					userID,
 					&stack,
 					token,
-					func(a, b *webp.Animation) modifiers.Modifier {
+					func(a, b *webp.WEBP) modifiers.Modifier {
 						return modifiers.Over{
 							First:  a,
 							Second: b,
@@ -414,7 +414,7 @@ func ProcessQuery(userID string, tokens []token) (intermediateEmoteToken, error)
 					userID,
 					&stack,
 					token,
-					func(a, b *webp.Animation) modifiers.Modifier {
+					func(a, b *webp.WEBP) modifiers.Modifier {
 						return modifiers.StackX{
 							First:  a,
 							Second: b,
@@ -428,7 +428,7 @@ func ProcessQuery(userID string, tokens []token) (intermediateEmoteToken, error)
 					userID,
 					&stack,
 					token,
-					func(a, b *webp.Animation) modifiers.Modifier {
+					func(a, b *webp.WEBP) modifiers.Modifier {
 						return modifiers.StackY{
 							First:  a,
 							Second: b,
@@ -442,7 +442,7 @@ func ProcessQuery(userID string, tokens []token) (intermediateEmoteToken, error)
 					userID,
 					&stack,
 					token,
-					func(a, b *webp.Animation) modifiers.Modifier {
+					func(a, b *webp.WEBP) modifiers.Modifier {
 						return modifiers.StackT{
 							First:  a,
 							Second: b,
@@ -456,7 +456,7 @@ func ProcessQuery(userID string, tokens []token) (intermediateEmoteToken, error)
 					userID,
 					&stack,
 					token,
-					func(coeff float64, x *webp.Animation) modifiers.Modifier {
+					func(coeff float64, x *webp.WEBP) modifiers.Modifier {
 						return modifiers.ScaleX{
 							In:    x,
 							Scale: coeff,
@@ -470,7 +470,7 @@ func ProcessQuery(userID string, tokens []token) (intermediateEmoteToken, error)
 					userID,
 					&stack,
 					token,
-					func(coeff float64, x *webp.Animation) modifiers.Modifier {
+					func(coeff float64, x *webp.WEBP) modifiers.Modifier {
 						return modifiers.ScaleY{
 							In:    x,
 							Scale: coeff,
@@ -484,7 +484,7 @@ func ProcessQuery(userID string, tokens []token) (intermediateEmoteToken, error)
 					userID,
 					&stack,
 					token,
-					func(coeff float64, x *webp.Animation) modifiers.Modifier {
+					func(coeff float64, x *webp.WEBP) modifiers.Modifier {
 						return modifiers.ScaleT{
 							In:    x,
 							Scale: coeff,
@@ -498,7 +498,7 @@ func ProcessQuery(userID string, tokens []token) (intermediateEmoteToken, error)
 					userID,
 					&stack,
 					token,
-					func(x *webp.Animation) modifiers.Modifier {
+					func(x *webp.WEBP) modifiers.Modifier {
 						return modifiers.ScaleX{
 							In:    x,
 							Scale: 2.0,
@@ -512,7 +512,7 @@ func ProcessQuery(userID string, tokens []token) (intermediateEmoteToken, error)
 					userID,
 					&stack,
 					token,
-					func(x *webp.Animation) modifiers.Modifier {
+					func(x *webp.WEBP) modifiers.Modifier {
 						return modifiers.ScaleY{
 							In:    x,
 							Scale: 2.0,
@@ -526,7 +526,7 @@ func ProcessQuery(userID string, tokens []token) (intermediateEmoteToken, error)
 					userID,
 					&stack,
 					token,
-					func(x *webp.Animation) modifiers.Modifier {
+					func(x *webp.WEBP) modifiers.Modifier {
 						return modifiers.ScaleT{
 							In:    x,
 							Scale: 2.0,
@@ -540,7 +540,7 @@ func ProcessQuery(userID string, tokens []token) (intermediateEmoteToken, error)
 					userID,
 					&stack,
 					token,
-					func(x *webp.Animation) modifiers.Modifier {
+					func(x *webp.WEBP) modifiers.Modifier {
 						return modifiers.ScaleX{
 							In:    x,
 							Scale: 0.5,
@@ -554,7 +554,7 @@ func ProcessQuery(userID string, tokens []token) (intermediateEmoteToken, error)
 					userID,
 					&stack,
 					token,
-					func(x *webp.Animation) modifiers.Modifier {
+					func(x *webp.WEBP) modifiers.Modifier {
 						return modifiers.ScaleY{
 							In:    x,
 							Scale: 0.5,
@@ -568,7 +568,7 @@ func ProcessQuery(userID string, tokens []token) (intermediateEmoteToken, error)
 					userID,
 					&stack,
 					token,
-					func(x *webp.Animation) modifiers.Modifier {
+					func(x *webp.WEBP) modifiers.Modifier {
 						return modifiers.ScaleT{
 							In:    x,
 							Scale: 0.5,
@@ -591,7 +591,7 @@ func ProcessQuery(userID string, tokens []token) (intermediateEmoteToken, error)
 					userID,
 					&stack,
 					token,
-					func(x *webp.Animation) modifiers.Modifier {
+					func(x *webp.WEBP) modifiers.Modifier {
 						return modifiers.Gray{
 							In: x,
 						}
@@ -604,7 +604,7 @@ func ProcessQuery(userID string, tokens []token) (intermediateEmoteToken, error)
 					userID,
 					&stack,
 					token,
-					func(x *webp.Animation) modifiers.Modifier {
+					func(x *webp.WEBP) modifiers.Modifier {
 						return modifiers.Shake{
 							In: x,
 						}
@@ -617,7 +617,7 @@ func ProcessQuery(userID string, tokens []token) (intermediateEmoteToken, error)
 					userID,
 					&stack,
 					token,
-					func(x *webp.Animation) modifiers.Modifier {
+					func(x *webp.WEBP) modifiers.Modifier {
 						return modifiers.SlideIn{
 							In: x,
 						}
@@ -630,7 +630,7 @@ func ProcessQuery(userID string, tokens []token) (intermediateEmoteToken, error)
 					userID,
 					&stack,
 					token,
-					func(x *webp.Animation) modifiers.Modifier {
+					func(x *webp.WEBP) modifiers.Modifier {
 						return modifiers.Rave{
 							In: x,
 						}

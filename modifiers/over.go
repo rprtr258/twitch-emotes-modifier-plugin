@@ -10,7 +10,7 @@ import (
 
 // TODO: maybe rename to stackz
 type Over struct {
-	First, Second *webp.Animation
+	First, Second *webp.WEBP
 }
 
 func (m Over) Modify() (*webp.AnimationEncoder, error) {

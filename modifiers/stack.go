@@ -11,7 +11,7 @@ import (
 )
 
 type StackX struct {
-	First, Second *webp.Animation
+	First, Second *webp.WEBP
 }
 
 func (m StackX) stack(a, b *image.RGBA) *image.RGBA {
@@ -57,7 +57,7 @@ func (m StackX) Modify() (*webp.AnimationEncoder, error) {
 }
 
 type StackY struct {
-	First, Second *webp.Animation
+	First, Second *webp.WEBP
 }
 
 func (m StackY) stack(a, b *image.RGBA) *image.RGBA {
@@ -97,10 +97,10 @@ func (m StackY) Modify() (*webp.AnimationEncoder, error) {
 }
 
 type StackT struct {
-	First, Second *webp.Animation
+	First, Second *webp.WEBP
 }
 
-func (m StackT) append(enc *webp.AnimationEncoder, img *webp.Animation, offset int) error {
+func (m StackT) append(enc *webp.AnimationEncoder, img *webp.WEBP, offset int) error {
 	for i, frame := range img.Image {
 		if err := enc.AddFrame(frame, time.Duration(img.Timestamp[i]+offset)*time.Millisecond); err != nil {
 			enc.Close()

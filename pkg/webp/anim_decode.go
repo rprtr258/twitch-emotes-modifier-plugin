@@ -32,8 +32,8 @@ type AnimationInfo struct {
 	BackgroundColor color.RGBA
 }
 
-// Animation represents a decoded WebP animation.
-type Animation struct {
+// WEBP represents a decoded WebP animation.
+type WEBP struct {
 	AnimationInfo
 
 	// Image is the list of decoded frames.
@@ -88,13 +88,13 @@ func (ad *AnimationDecoder) GetInfo() (*AnimationInfo, error) {
 }
 
 // Decode decodes a WebP animation.
-func (ad *AnimationDecoder) Decode() (*Animation, error) {
+func (ad *AnimationDecoder) Decode() (*WEBP, error) {
 	info, err := ad.GetInfo()
 	if err != nil {
 		return nil, err
 	}
 
-	anim := &Animation{
+	anim := &WEBP{
 		AnimationInfo: *info,
 	}
 

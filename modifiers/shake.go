@@ -9,7 +9,7 @@ import (
 
 type Shake struct {
 	// TODO: embed?
-	In *webp.Animation
+	In *webp.WEBP
 }
 
 func (m Shake) Modify() (*webp.AnimationEncoder, error) {

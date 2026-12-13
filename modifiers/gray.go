@@ -31,7 +31,7 @@ func (im grayscaleImage) At(x, y int) color.Color {
 
 type Gray struct {
 	// TODO: embed?
-	In *webp.Animation
+	In *webp.WEBP
 }
 
 func (m Gray) Modify() (*webp.AnimationEncoder, error) {
