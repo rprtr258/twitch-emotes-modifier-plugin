@@ -2,7 +2,6 @@ package main
 
 import (
 	"fmt"
-	"log"
 	"os"
 
 	"github.com/gen2brain/webp"
@@ -25,8 +24,8 @@ func loadEmote(filename string) (*webp.WEBP, error) {
 	return anim, nil
 }
 
-func run() error {
-	img, err := loadEmote(os.Args[1])
+func runDump(filename string) error {
+	img, err := loadEmote(filename)
 	if err != nil {
 		return err
 	}
@@ -36,10 +35,4 @@ func run() error {
 	fmt.Println("Durations:", img.Delay)
 	fmt.Println("Timestamps:", internal.DelaysToTimestamps(img.Delay))
 	return nil
-}
-
-func main() {
-	if err := run(); err != nil {
-		log.Fatal(err.Error())
-	}
 }

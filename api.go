@@ -60,7 +60,7 @@ func postHandler(c echo.Context) error {
 	return nil
 }
 
-func run() error {
+func runApi() error {
 	e := echo.New()
 	e.Use(middleware.CORSWithConfig(middleware.CORSConfig{
 		AllowOrigins: []string{"*"},
@@ -74,10 +74,4 @@ func run() error {
 
 	const addr = ":1323"
 	return e.Start(addr)
-}
-
-func main() {
-	if err := run(); err != nil {
-		log.Fatal().Err(err).Send()
-	}
 }
