@@ -1,4 +1,4 @@
-APP := go run cmd/twemod/main.go
+APP := go run .
 
 # list available targets
 .PHONY: help
@@ -34,7 +34,7 @@ ci: lint
 # run reflex/api
 .PHONY: watch-api
 watch-api:
-	@reflex -sr '\.go$$' go run cmd/twemod-api/main.go
+	@reflex -sr '\.go$$' go run . api
 
 # run trollDespair(static),cage(static) sample
 .PHONY: run-despair-cage

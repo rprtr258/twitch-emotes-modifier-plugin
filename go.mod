@@ -2,8 +2,6 @@ module github.com/rprtr258/twitch-emotes-modifier-plugin
 
 go 1.26.0
 
-replace github.com/rprtr258/xerr v0.0.0-20230211150655-bf9b74210eab => ../xerr
-
 require (
 	github.com/gen2brain/webp v0.6.4
 	github.com/hedhyw/rex v1.1.0
