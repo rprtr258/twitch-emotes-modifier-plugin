@@ -18,6 +18,9 @@ import (
 	"github.com/rprtr258/twitch-emotes-modifier-plugin/repository/seventv"
 )
 
+// DefaultUserID is the 7tv user whose emote set is searched for emote names.
+const DefaultUserID = "01FGH31ADR00047CPSV86K53E0"
+
 var (
 	modifierRE = rex.Group.Composite(
 		// ids separator
