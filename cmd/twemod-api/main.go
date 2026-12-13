@@ -1,14 +1,13 @@
 package main
 
 import (
-	"log"
 	"net/http"
 	"os"
 	"strings"
 
 	"github.com/labstack/echo/v4"
 	"github.com/labstack/echo/v4/middleware"
-	"go.uber.org/zap"
+	"github.com/rs/zerolog/log"
 
 	"github.com/rprtr258/twitch-emotes-modifier-plugin/internal/logic"
 )
@@ -25,7 +24,7 @@ func postHandler(c echo.Context) error {
 	}
 
 	prompts := [][]string{}
-	for _, word := range strings.Fields(req.Message) {
+	for word := range strings.FieldsSeq(req.Message) {
 		indexes := logic.TokenRE.FindAllIndex([]byte(word), -1)
 		if len(indexes) < 2 ||
 			indexes[0][0] > 0 ||
@@ -52,24 +51,16 @@ func postHandler(c echo.Context) error {
 				err.Error(),
 			)
 		}
-		zap.L().Info(
-			"processed prompt",
-			zap.Strings("prompt", prompt),
-			zap.String("resultID", string(resultID)),
-		)
+		log.Info().
+			Strs("prompt", prompt).
+			Str("resultID", string(resultID)).
+			Msg("processed prompt")
 	}
 
 	return nil
 }
 
 func run() error {
-	l, err := zap.NewProduction()
-	if err != nil {
-		return err
-	}
-	zap.ReplaceGlobals(l)
-	defer l.Sync()
-
 	e := echo.New()
 	e.Use(middleware.CORSWithConfig(middleware.CORSConfig{
 		AllowOrigins: []string{"*"},
@@ -87,6 +78,6 @@ func run() error {
 
 func main() {
 	if err := run(); err != nil {
-		log.Fatal(err.Error())
+		log.Fatal().Err(err).Send()
 	}
 }

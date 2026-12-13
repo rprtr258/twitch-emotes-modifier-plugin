@@ -17,6 +17,21 @@ bump:
 test:
 	@go test ./...
 
+# run linters
+.PHONY: lint
+lint:
+	@golangci-lint run
+
+# apply formatters
+.PHONY: format
+format:
+	@golangci-lint fmt
+
+# run ci checks: lint and that fmt makes no changes
+.PHONY: ci
+ci: lint
+	@golangci-lint fmt --diff
+
 # run reflex/api
 .PHONY: watch-api
 watch-api:

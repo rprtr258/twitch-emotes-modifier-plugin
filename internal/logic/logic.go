@@ -3,14 +3,13 @@ package logic
 import (
 	"crypto/sha1"
 	"encoding/hex"
-	"errors"
 	"fmt"
 	"log"
 	"strconv"
 	"time"
 
 	"github.com/hedhyw/rex/pkg/rex"
-
+	"github.com/pkg/errors"
 	"github.com/rprtr258/xerr"
 
 	"github.com/rprtr258/twitch-emotes-modifier-plugin/modifiers"
@@ -658,7 +657,7 @@ func ProcessQuery(userID string, tokens []token) (intermediateEmoteToken, error)
 	}
 
 	if stack.len() != 1 {
-		return "", fmt.Errorf("stack has more than single item (or none): %v", stack)
+		return "", errors.Errorf("stack has more than single item (or none): %v", stack)
 	}
 
 	top := stack.pop()

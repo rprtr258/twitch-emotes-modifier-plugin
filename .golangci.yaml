@@ -1,0 +1,115 @@
+# yaml-language-server: $schema=https://golangci-lint.run/jsonschema/golangci.jsonschema.json
+version: "2"
+run:
+  issues-exit-code: 1
+  tests: true
+output:
+  formats:
+    text:
+      path: stdout
+      print-linter-name: true
+      print-issued-lines: true
+linters:
+  default: none
+  enable:
+    - asciicheck
+    - errcheck
+    - forbidigo
+    - goconst
+    - govet
+    - ineffassign
+    - nilnil
+    - nolintlint
+    - revive
+    - staticcheck
+    - unused
+    - modernize
+  settings:
+    forbidigo:
+      forbid:
+        - pattern: ^fmt\.Errorf$
+          msg: use errors.Wrap/Wrapf/New/Errorf from github.com/pkg/errors instead
+        - pattern: ^errors\.As$
+          msg: use errors.AsType instead
+        - pattern: ^assert\..*$
+          msg: use github.com/stretchr/testify/require instead
+        - pattern: ^lo\.Map$
+          msg: use utils.Map instead
+        - pattern: ^lo\.ToPtr$
+          msg: use new instead
+        - pattern: ^lo\.Contains$
+          msg: use slices.Contains instead
+        - pattern: ^lo\.ContainsBy$
+          msg: use slices.ContainsFunc instead
+    modernize:
+      disable:
+        - newexpr
+        - any
+    revive:
+      rules:
+        - name: exported
+          disabled: true
+    dupl:
+      threshold: 100
+    exhaustive:
+      default-signifies-exhaustive: true
+    gocognit:
+      min-complexity: 10
+    goconst:
+      min-len: 5
+      min-occurrences: 7
+      ignore-tests: true
+    gocyclo:
+      min-complexity: 10
+    govet:
+      enable:
+        - shadow
+      disable:
+        - composites
+    mnd:
+      ignored-numbers:
+        - "2"
+        - "10"
+        - "64"
+    nakedret:
+      max-func-lines: 25
+  exclusions:
+    generated: lax
+    rules:
+      - path: (.+)\.go$
+        text: QF1008
+      - path: (.+)\.go$
+        text: G104
+      - path: (.+)\.go$
+        text: exported func .* returns unexported type .*, which can be annoying to use
+      - path: (.+)\.go$
+        text: should have a package comment
+      - path: (.+)\.go$
+        text: don't use an underscore in package name
+      - path: (.+)\.go$
+        text: Error return value of .((os\.)?std(out|err)\..*|.*Close|.*Flush|os\.Remove(All)?|.*print(f|ln)?|os\.(Un)?Setenv). is not checked
+      - path: (.+)\.go$
+        text: should check returned error before deferring
+    paths:
+      - bin
+      - vendor
+      - var
+      - tmp
+      - .cache
+      - third_party$
+      - builtin$
+      - examples$
+formatters:
+  enable:
+    - goimports
+    - gci
+    - gofumpt
+  settings:
+    gofumpt:
+      extra-rules: false
+    gci:
+      sections:
+        - standard
+        - default
+        - localmodule
+      custom-order: true

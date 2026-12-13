@@ -221,7 +221,7 @@ func TestEncodeYUVA(t *testing.T) {
 
 func TestEncodeGray(t *testing.T) {
 	p := image.NewGray(image.Rect(0, 0, 1, 10))
-	for i := 0; i < 10; i++ {
+	for i := range 10 {
 		p.SetGray(0, i, color.Gray{uint8(float32(i) / 10 * 255)})
 	}
 

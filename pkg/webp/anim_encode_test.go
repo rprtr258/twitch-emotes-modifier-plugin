@@ -36,8 +36,8 @@ func TestEncodeAnimation(t *testing.T) {
 			SubImage(r image.Rectangle) image.Image
 		}).SubImage(image.Rect(0, 0, width, height))
 
-		if err := anim.AddFrame(cropped, 100*time.Millisecond); err != nil {
-			t.Errorf("adding frame %d: %v", i, err)
+		if errI := anim.AddFrame(cropped, 100*time.Millisecond); errI != nil {
+			t.Errorf("adding frame %d: %v", i, errI)
 		}
 	}
 

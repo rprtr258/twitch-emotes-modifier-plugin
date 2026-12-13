@@ -26,21 +26,21 @@ func (m Over) Modify() (*webp.AnimationEncoder, error) {
 		firstFrame := m.First.Image[ts.Frames[0]]
 		secondFrame := m.Second.Image[ts.Frames[1]]
 
-		buf := append(buf[:0], firstFrame.Pix...)
-		for i := 0; i < len(buf); i += 4 {
+		bufFrame := append(buf[:0], firstFrame.Pix...)
+		for i := 0; i < len(bufFrame); i += 4 {
 			// TODO(OPTIMIZE): https://stackoverflow.com/questions/41093527/how-to-blend-two-rgb-unsigned-byte-colors-stored-as-unsigned-32bit-ints-fast
 			alpha := int32(secondFrame.Pix[i+3])
-			for j := 0; j < 3; j++ {
-				a := int32(buf[i+j])
+			for j := range 3 {
+				a := int32(bufFrame[i+j])
 				b := int32(secondFrame.Pix[i+j])
-				buf[i+j] = uint8((a*(255-alpha) + b*alpha) / 255)
+				bufFrame[i+j] = uint8((a*(255-alpha) + b*alpha) / 255)
 			}
-			if uint8(alpha) > buf[i+3] {
-				buf[i+3] = uint8(alpha)
+			if uint8(alpha) > bufFrame[i+3] {
+				bufFrame[i+3] = uint8(alpha)
 			}
 		}
 		firstFrameCopy := &image.RGBA{
-			Pix:    buf,
+			Pix:    bufFrame,
 			Stride: firstFrame.Stride,
 			Rect:   firstFrame.Rect,
 		}
