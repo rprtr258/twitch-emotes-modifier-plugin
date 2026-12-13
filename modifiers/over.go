@@ -4,23 +4,33 @@ import (
 	"image"
 
 	"github.com/gen2brain/webp"
+	"github.com/pkg/errors"
 
 	"github.com/rprtr258/twitch-emotes-modifier-plugin/internal"
 )
 
+// Over blends the second emote over the first one, frame by frame, so both
+// animations stay in sync.
 // TODO: maybe rename to stackz
-type Over struct {
-	First, Second *webp.WEBP
-}
+func Over(first, second *webp.WEBP) (*webp.WEBP, error) {
+	firstFrame := internal.RGBA(first.Image[0])
+	secondFrame := internal.RGBA(second.Image[0])
+	if firstFrame.Rect.Dx() != secondFrame.Rect.Dx() ||
+		firstFrame.Rect.Dy() != secondFrame.Rect.Dy() {
+		return nil, errors.Errorf(
+			"unequal sizes on over: %dx%d and %dx%d",
+			firstFrame.Rect.Dx(), firstFrame.Rect.Dy(),
+			secondFrame.Rect.Dx(), secondFrame.Rect.Dy(),
+		)
+	}
 
-func (m Over) Modify() (*webp.WEBP, error) {
-	mergedTimestamps := internal.MergeTimeSeries(m.First.Delay, m.Second.Delay)
+	mergedTimestamps := internal.MergeTimeSeries(first.Delay, second.Delay)
 
 	images := make([]image.Image, len(mergedTimestamps))
 	delays := make([]int, len(mergedTimestamps))
 	for k, ts := range mergedTimestamps {
-		firstFrame := internal.RGBA(m.First.Image[ts.Frames[0]])
-		secondFrame := internal.RGBA(m.Second.Image[ts.Frames[1]])
+		firstFrame := internal.RGBA(first.Image[ts.Frames[0]])
+		secondFrame := internal.RGBA(second.Image[ts.Frames[1]])
 		// buffer must be freshly allocated per frame: frames are stored by
 		// reference, so a reused buffer would make all frames the same image
 		buf := append([]uint8{}, firstFrame.Pix...)
@@ -36,19 +46,17 @@ func (m Over) Modify() (*webp.WEBP, error) {
 				buf[i+3] = uint8(alpha)
 			}
 		}
-		firstFrameCopy := &image.RGBA{
+		images[k] = &image.RGBA{
 			Pix:    buf,
 			Stride: firstFrame.Stride,
 			Rect:   firstFrame.Rect,
 		}
-
-		images[k] = firstFrameCopy
 		delays[k] = ts.Delay
 	}
 
 	return &webp.WEBP{
 		Image:     images,
 		Delay:     delays,
-		LoopCount: m.First.LoopCount * m.Second.LoopCount,
+		LoopCount: first.LoopCount * second.LoopCount,
 	}, nil
 }

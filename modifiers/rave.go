@@ -141,30 +141,25 @@ func (im hueImage) At(x, y int) color.Color {
 	return color.RGBA64{r1, g1, b1, uint16(a)}
 }
 
-type Rave struct {
-	// TODO: embed?
-	In *webp.WEBP
-}
-
-func (m Rave) Modify() (*webp.WEBP, error) {
+// Rave rotates the hue of every frame over the animation time, so the hue
+// sweeps the full color wheel once per loop.
+func Rave(in *webp.WEBP) (*webp.WEBP, error) {
 	// hue rotates over animation time, so the per-frame delays are prefix
 	// summed into frame timestamps
-	timestamps := internal.DelaysToTimestamps(m.In.Delay)
+	timestamps := internal.DelaysToTimestamps(in.Delay)
 	totalTime := timestamps[len(timestamps)-1]
 
-	images := make([]image.Image, len(m.In.Image))
-	for i, frame := range m.In.Image {
-		newFrame := hueImage{
+	images := make([]image.Image, len(in.Image))
+	for i, frame := range in.Image {
+		images[i] = hueImage{
 			img: frame,
 			hue: 360 * float64(timestamps[i]) / float64(totalTime),
 		}
-
-		images[i] = newFrame
 	}
 
 	return &webp.WEBP{
 		Image:     images,
-		Delay:     m.In.Delay,
-		LoopCount: m.In.LoopCount,
+		Delay:     in.Delay,
+		LoopCount: in.LoopCount,
 	}, nil
 }

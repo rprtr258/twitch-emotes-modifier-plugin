@@ -8,31 +8,25 @@ import (
 	"github.com/rprtr258/twitch-emotes-modifier-plugin/internal"
 )
 
-type SlideIn struct {
-	// TODO: embed?
-	In *webp.WEBP
-}
-
-func (m SlideIn) Modify() (*webp.WEBP, error) {
-	timestamps := internal.DelaysToTimestamps(m.In.Delay)
+// SlideIn slides the emote in from the left edge, with quadratic easing.
+func SlideIn(in *webp.WEBP) (*webp.WEBP, error) {
+	timestamps := internal.DelaysToTimestamps(in.Delay)
 	totalTime := float64(timestamps[len(timestamps)-1])
 
-	width := internal.RGBA(m.In.Image[0]).Rect.Dx()
-	images := make([]image.Image, len(m.In.Image))
-	for i, frame := range m.In.Image {
+	width := internal.RGBA(in.Image[0]).Rect.Dx()
+	images := make([]image.Image, len(in.Image))
+	for i, frame := range in.Image {
 		d := float64(timestamps[i]) / totalTime
-		newFrame := shiftedImage{
+		images[i] = shiftedImage{
 			img: frame,
 			dx:  -int(float64(width) * (1 - d) * (1 - d)),
 			dy:  0,
 		}
-
-		images[i] = newFrame
 	}
 
 	return &webp.WEBP{
 		Image:     images,
-		Delay:     m.In.Delay,
-		LoopCount: m.In.LoopCount,
+		Delay:     in.Delay,
+		LoopCount: in.LoopCount,
 	}, nil
 }

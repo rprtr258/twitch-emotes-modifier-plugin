@@ -9,30 +9,24 @@ import (
 	"github.com/rprtr258/twitch-emotes-modifier-plugin/internal"
 )
 
-type Shake struct {
-	// TODO: embed?
-	In *webp.WEBP
-}
-
-func (m Shake) Modify() (*webp.WEBP, error) {
-	first := internal.RGBA(m.In.Image[0])
+// Shake offsets every frame by a random shift within half the frame size.
+func Shake(in *webp.WEBP) (*webp.WEBP, error) {
+	first := internal.RGBA(in.Image[0])
 	width := first.Rect.Dx()
 	height := first.Rect.Dy()
 
-	images := make([]image.Image, len(m.In.Image))
-	for i, frame := range m.In.Image {
-		newFrame := shiftedImage{
+	images := make([]image.Image, len(in.Image))
+	for i, frame := range in.Image {
+		images[i] = shiftedImage{
 			img: frame,
-			dx:  int(rand.Intn(width) - width/2),
-			dy:  int(rand.Intn(height) - height/2),
+			dx:  rand.Intn(width) - width/2,
+			dy:  rand.Intn(height) - height/2,
 		}
-
-		images[i] = newFrame
 	}
 
 	return &webp.WEBP{
 		Image:     images,
-		Delay:     m.In.Delay,
-		LoopCount: m.In.LoopCount,
+		Delay:     in.Delay,
+		LoopCount: in.LoopCount,
 	}, nil
 }

@@ -8,26 +8,20 @@ import (
 	"github.com/rprtr258/twitch-emotes-modifier-plugin/internal"
 )
 
-// TODO: maybe rename to mirror{x,y,t}
-type ScaleX struct {
-	// TODO: embed?
-	In    *webp.WEBP
-	Scale float64
-}
-
-func (m ScaleX) Modify() (*webp.WEBP, error) {
-	first := internal.RGBA(m.In.Image[0])
-	newWidth := int(float64(first.Rect.Dx()) * m.Scale)
+// ScaleX scales every frame along the x axis by the given factor.
+func ScaleX(in *webp.WEBP, scale float64) (*webp.WEBP, error) {
+	first := internal.RGBA(in.Image[0])
+	newWidth := int(float64(first.Rect.Dx()) * scale)
 	stride := newWidth * 4
 	height := first.Rect.Dy()
 
-	images := make([]image.Image, len(m.In.Image))
-	for k, frame := range internal.ToRGBAs(m.In.Image) {
+	images := make([]image.Image, len(in.Image))
+	for k, frame := range internal.ToRGBAs(in.Image) {
 		buf := make([]uint8, stride*height)
 		for j := range height {
 			for i := range newWidth {
 				for k := range 4 {
-					buf[j*stride+i*4+k] = frame.Pix[j*frame.Stride+int(float64(i)/m.Scale)*4+k]
+					buf[j*stride+i*4+k] = frame.Pix[j*frame.Stride+int(float64(i)/scale)*4+k]
 				}
 			}
 		}
@@ -41,62 +35,52 @@ func (m ScaleX) Modify() (*webp.WEBP, error) {
 
 	return &webp.WEBP{
 		Image:     images,
-		Delay:     m.In.Delay,
-		LoopCount: m.In.LoopCount,
+		Delay:     in.Delay,
+		LoopCount: in.LoopCount,
 	}, nil
 }
 
-type ScaleY struct {
-	In    *webp.WEBP
-	Scale float64
-}
-
-func (m ScaleY) Modify() (*webp.WEBP, error) {
-	first := internal.RGBA(m.In.Image[0])
-	newHeight := int(float64(first.Rect.Dy()) * m.Scale)
+// ScaleY scales every frame along the y axis by the given factor.
+func ScaleY(in *webp.WEBP, scale float64) (*webp.WEBP, error) {
+	first := internal.RGBA(in.Image[0])
+	newHeight := int(float64(first.Rect.Dy()) * scale)
 	width := first.Rect.Dx()
 
-	images := make([]image.Image, len(m.In.Image))
-	for i, frame := range internal.ToRGBAs(m.In.Image) {
+	images := make([]image.Image, len(in.Image))
+	for i, frame := range internal.ToRGBAs(in.Image) {
 		buf := make([]uint8, frame.Stride*newHeight)
 		for j := range newHeight {
 			for i := range width {
 				for k := range 4 {
-					buf[j*frame.Stride+i*4+k] = frame.Pix[int(float64(j)/m.Scale)*frame.Stride+i*4+k]
+					buf[j*frame.Stride+i*4+k] = frame.Pix[int(float64(j)/scale)*frame.Stride+i*4+k]
 				}
 			}
 		}
 
-		res := &image.RGBA{
+		images[i] = &image.RGBA{
 			Pix:    buf,
 			Stride: frame.Stride,
 			Rect:   image.Rect(0, 0, width, newHeight),
 		}
-
-		images[i] = res
 	}
 
 	return &webp.WEBP{
 		Image:     images,
-		Delay:     m.In.Delay,
-		LoopCount: m.In.LoopCount,
+		Delay:     in.Delay,
+		LoopCount: in.LoopCount,
 	}, nil
 }
 
-type ScaleT struct {
-	In    *webp.WEBP
-	Scale float64
-}
-
-func (m ScaleT) Modify() (_ *webp.WEBP, e error) {
-	delays := make([]int, len(m.In.Delay))
-	for i, d := range m.In.Delay {
-		delays[i] = int(float64(d) * m.Scale)
+// ScaleT stretches the frame delays along the time axis by the given factor.
+func ScaleT(in *webp.WEBP, scale float64) (*webp.WEBP, error) {
+	delays := make([]int, len(in.Delay))
+	for i, d := range in.Delay {
+		delays[i] = int(float64(d) * scale)
 	}
 
 	return &webp.WEBP{
-		Image:     m.In.Image,
+		Image:     in.Image,
 		Delay:     delays,
-		LoopCount: m.In.LoopCount,
+		LoopCount: in.LoopCount,
 	}, nil
 }

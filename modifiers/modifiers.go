@@ -1,15 +1,12 @@
+// Package modifiers implements pure transformations of animated webp emotes:
+// each function maps an input animation to an output animation without
+// touching storage, the network, or the query language.
 package modifiers
 
 import (
 	"image"
 	"image/color"
-
-	"github.com/gen2brain/webp"
 )
-
-type Modifier interface {
-	Modify() (*webp.WEBP, error)
-}
 
 type shiftedImage struct {
 	img image.Image

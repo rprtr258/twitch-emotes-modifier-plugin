@@ -9,14 +9,11 @@ import (
 )
 
 // TODO: maybe rename to mirror{x,y,t}
-type ReverseX struct {
-	// TODO: embed?
-	In *webp.WEBP
-}
 
-func (m ReverseX) Modify() (*webp.WEBP, error) {
-	images := make([]image.Image, len(m.In.Image))
-	for k, frame := range internal.ToRGBAs(m.In.Image) {
+// ReverseX mirrors every frame along the x axis.
+func ReverseX(in *webp.WEBP) (*webp.WEBP, error) {
+	images := make([]image.Image, len(in.Image))
+	for k, frame := range internal.ToRGBAs(in.Image) {
 		buf := append([]uint8{}, frame.Pix...)
 		for row := range frame.Rect.Dy() {
 			stride := row * frame.Stride
@@ -37,18 +34,15 @@ func (m ReverseX) Modify() (*webp.WEBP, error) {
 
 	return &webp.WEBP{
 		Image:     images,
-		Delay:     m.In.Delay,
-		LoopCount: m.In.LoopCount,
+		Delay:     in.Delay,
+		LoopCount: in.LoopCount,
 	}, nil
 }
 
-type ReverseY struct {
-	In *webp.WEBP
-}
-
-func (m ReverseY) Modify() (*webp.WEBP, error) {
-	images := make([]image.Image, len(m.In.Image))
-	for k, frame := range internal.ToRGBAs(m.In.Image) {
+// ReverseY mirrors every frame along the y axis.
+func ReverseY(in *webp.WEBP) (*webp.WEBP, error) {
+	images := make([]image.Image, len(in.Image))
+	for k, frame := range internal.ToRGBAs(in.Image) {
 		buf := append([]uint8{}, frame.Pix...)
 		for i, j := 0, frame.Rect.Dy()-1; i < j; i, j = i+1, j-1 {
 			strideI := i * frame.Stride
@@ -67,27 +61,24 @@ func (m ReverseY) Modify() (*webp.WEBP, error) {
 
 	return &webp.WEBP{
 		Image:     images,
-		Delay:     m.In.Delay,
-		LoopCount: m.In.LoopCount,
+		Delay:     in.Delay,
+		LoopCount: in.LoopCount,
 	}, nil
 }
 
-type ReverseT struct {
-	In *webp.WEBP
-}
-
-func (m ReverseT) Modify() (*webp.WEBP, error) {
-	images := make([]image.Image, len(m.In.Image))
-	delays := make([]int, len(m.In.Delay))
-	for i := range m.In.Image {
-		k := len(m.In.Image) - i - 1
-		images[i] = m.In.Image[k]
-		delays[i] = m.In.Delay[k]
+// ReverseT plays the animation backwards.
+func ReverseT(in *webp.WEBP) (*webp.WEBP, error) {
+	images := make([]image.Image, len(in.Image))
+	delays := make([]int, len(in.Delay))
+	for i := range in.Image {
+		k := len(in.Image) - i - 1
+		images[i] = in.Image[k]
+		delays[i] = in.Delay[k]
 	}
 
 	return &webp.WEBP{
 		Image:     images,
 		Delay:     delays,
-		LoopCount: m.In.LoopCount,
+		LoopCount: in.LoopCount,
 	}, nil
 }

@@ -206,7 +206,7 @@ func linearTokenHandler(
 	userID string,
 	stack *stack,
 	modifierName modifierToken,
-	construct func(float64, *webp.WEBP) modifiers.Modifier,
+	construct func(*webp.WEBP, float64) (*webp.WEBP, error),
 ) error {
 	var emotesRepo repository.EmotesRepository
 
@@ -223,9 +223,7 @@ func linearTokenHandler(
 			return err
 		}
 
-		m := construct(coeff, img)
-
-		enc, err := m.Modify()
+		enc, err := construct(img, coeff)
 		if err != nil {
 			return err
 		}
@@ -244,7 +242,7 @@ func unaryTokenHandler(
 	userID string,
 	stack *stack,
 	modifierName modifierToken,
-	construct func(*webp.WEBP) modifiers.Modifier,
+	construct func(*webp.WEBP) (*webp.WEBP, error),
 ) error {
 	var emotesRepo repository.EmotesRepository
 
@@ -271,9 +269,7 @@ func unaryTokenHandler(
 			return err
 		}
 
-		m := construct(img)
-
-		enc, err := m.Modify()
+		enc, err := construct(img)
 		if err != nil {
 			return xerr.New(
 				xerr.Errors{err},
@@ -295,7 +291,7 @@ func binaryTokenHandler(
 	userID string,
 	stack *stack,
 	modifierName modifierToken,
-	construct func(a, b *webp.WEBP) modifiers.Modifier,
+	construct func(a, b *webp.WEBP) (*webp.WEBP, error),
 ) error {
 	var emotesRepo repository.EmotesRepository
 
@@ -317,9 +313,7 @@ func binaryTokenHandler(
 
 	newEmote := hash(fmt.Sprintf("%s,%s%s", first, second, modifierName))
 	if !emotesRepo.IsCached(newEmote) {
-		m := construct(firstImg, secondImg)
-
-		enc, err := m.Modify()
+		enc, err := construct(firstImg, secondImg)
 		if err != nil {
 			return err
 		}
@@ -360,224 +354,85 @@ func ProcessQuery(userID string, tokens []token) (intermediateEmoteToken, error)
 			switch token {
 			case ",":
 			case ">revx":
-				if err := unaryTokenHandler(
-					userID,
-					&stack,
-					token,
-					func(in *webp.WEBP) modifiers.Modifier {
-						return modifiers.ReverseX{
-							In: in,
-						}
-					},
-				); err != nil {
+				if err := unaryTokenHandler(userID, &stack, token, modifiers.ReverseX); err != nil {
 					return "", err
 				}
 			case ">revy":
-				if err := unaryTokenHandler(
-					userID,
-					&stack,
-					token,
-					func(in *webp.WEBP) modifiers.Modifier {
-						return modifiers.ReverseY{
-							In: in,
-						}
-					},
-				); err != nil {
+				if err := unaryTokenHandler(userID, &stack, token, modifiers.ReverseY); err != nil {
 					return "", err
 				}
 			case ">revt":
-				if err := unaryTokenHandler(
-					userID,
-					&stack,
-					token,
-					func(in *webp.WEBP) modifiers.Modifier {
-						return modifiers.ReverseT{
-							In: in,
-						}
-					},
-				); err != nil {
+				if err := unaryTokenHandler(userID, &stack, token, modifiers.ReverseT); err != nil {
 					return "", err
 				}
 			case ">over":
-				if err := binaryTokenHandler(
-					userID,
-					&stack,
-					token,
-					func(a, b *webp.WEBP) modifiers.Modifier {
-						return modifiers.Over{
-							First:  a,
-							Second: b,
-						}
-					},
-				); err != nil {
+				if err := binaryTokenHandler(userID, &stack, token, modifiers.Over); err != nil {
 					return "", err
 				}
 			case ">stackx":
-				if err := binaryTokenHandler(
-					userID,
-					&stack,
-					token,
-					func(a, b *webp.WEBP) modifiers.Modifier {
-						return modifiers.StackX{
-							First:  a,
-							Second: b,
-						}
-					},
-				); err != nil {
+				if err := binaryTokenHandler(userID, &stack, token, modifiers.StackX); err != nil {
 					return "", err
 				}
 			case ">stacky":
-				if err := binaryTokenHandler(
-					userID,
-					&stack,
-					token,
-					func(a, b *webp.WEBP) modifiers.Modifier {
-						return modifiers.StackY{
-							First:  a,
-							Second: b,
-						}
-					},
-				); err != nil {
+				if err := binaryTokenHandler(userID, &stack, token, modifiers.StackY); err != nil {
 					return "", err
 				}
 			case ">stackt":
-				if err := binaryTokenHandler(
-					userID,
-					&stack,
-					token,
-					func(a, b *webp.WEBP) modifiers.Modifier {
-						return modifiers.StackT{
-							First:  a,
-							Second: b,
-						}
-					},
-				); err != nil {
+				if err := binaryTokenHandler(userID, &stack, token, modifiers.StackT); err != nil {
 					return "", err
 				}
 			case ">scalex":
-				if err := linearTokenHandler(
-					userID,
-					&stack,
-					token,
-					func(coeff float64, x *webp.WEBP) modifiers.Modifier {
-						return modifiers.ScaleX{
-							In:    x,
-							Scale: coeff,
-						}
-					},
-				); err != nil {
+				if err := linearTokenHandler(userID, &stack, token, modifiers.ScaleX); err != nil {
 					return "", err
 				}
 			case ">scaley":
-				if err := linearTokenHandler(
-					userID,
-					&stack,
-					token,
-					func(coeff float64, x *webp.WEBP) modifiers.Modifier {
-						return modifiers.ScaleY{
-							In:    x,
-							Scale: coeff,
-						}
-					},
-				); err != nil {
+				if err := linearTokenHandler(userID, &stack, token, modifiers.ScaleY); err != nil {
 					return "", err
 				}
 			case ">scalet":
-				if err := linearTokenHandler(
-					userID,
-					&stack,
-					token,
-					func(coeff float64, x *webp.WEBP) modifiers.Modifier {
-						return modifiers.ScaleT{
-							In:    x,
-							Scale: coeff,
-						}
-					},
-				); err != nil {
+				if err := linearTokenHandler(userID, &stack, token, modifiers.ScaleT); err != nil {
 					return "", err
 				}
 			case ">iscalex":
-				if err := unaryTokenHandler(
-					userID,
-					&stack,
-					token,
-					func(x *webp.WEBP) modifiers.Modifier {
-						return modifiers.ScaleX{
-							In:    x,
-							Scale: 2.0,
-						}
-					},
-				); err != nil {
+				construct := func(x *webp.WEBP) (*webp.WEBP, error) {
+					return modifiers.ScaleX(x, 2.0)
+				}
+				if err := unaryTokenHandler(userID, &stack, token, construct); err != nil {
 					return "", err
 				}
 			case ">iscaley":
-				if err := unaryTokenHandler(
-					userID,
-					&stack,
-					token,
-					func(x *webp.WEBP) modifiers.Modifier {
-						return modifiers.ScaleY{
-							In:    x,
-							Scale: 2.0,
-						}
-					},
-				); err != nil {
+				construct := func(x *webp.WEBP) (*webp.WEBP, error) {
+					return modifiers.ScaleY(x, 2.0)
+				}
+				if err := unaryTokenHandler(userID, &stack, token, construct); err != nil {
 					return "", err
 				}
 			case ">iscalet":
-				if err := unaryTokenHandler(
-					userID,
-					&stack,
-					token,
-					func(x *webp.WEBP) modifiers.Modifier {
-						return modifiers.ScaleT{
-							In:    x,
-							Scale: 2.0,
-						}
-					},
-				); err != nil {
+				construct := func(x *webp.WEBP) (*webp.WEBP, error) {
+					return modifiers.ScaleT(x, 2.0)
+				}
+				if err := unaryTokenHandler(userID, &stack, token, construct); err != nil {
 					return "", err
 				}
 			case ">dscalex":
-				if err := unaryTokenHandler(
-					userID,
-					&stack,
-					token,
-					func(x *webp.WEBP) modifiers.Modifier {
-						return modifiers.ScaleX{
-							In:    x,
-							Scale: 0.5,
-						}
-					},
-				); err != nil {
+				construct := func(x *webp.WEBP) (*webp.WEBP, error) {
+					return modifiers.ScaleX(x, 0.5)
+				}
+				if err := unaryTokenHandler(userID, &stack, token, construct); err != nil {
 					return "", err
 				}
 			case ">dscaley":
-				if err := unaryTokenHandler(
-					userID,
-					&stack,
-					token,
-					func(x *webp.WEBP) modifiers.Modifier {
-						return modifiers.ScaleY{
-							In:    x,
-							Scale: 0.5,
-						}
-					},
-				); err != nil {
+				construct := func(x *webp.WEBP) (*webp.WEBP, error) {
+					return modifiers.ScaleY(x, 0.5)
+				}
+				if err := unaryTokenHandler(userID, &stack, token, construct); err != nil {
 					return "", err
 				}
 			case ">dscalet":
-				if err := unaryTokenHandler(
-					userID,
-					&stack,
-					token,
-					func(x *webp.WEBP) modifiers.Modifier {
-						return modifiers.ScaleT{
-							In:    x,
-							Scale: 0.5,
-						}
-					},
-				); err != nil {
+				construct := func(x *webp.WEBP) (*webp.WEBP, error) {
+					return modifiers.ScaleT(x, 0.5)
+				}
+				if err := unaryTokenHandler(userID, &stack, token, construct); err != nil {
 					return "", err
 				}
 			case ">dup":
@@ -590,55 +445,19 @@ func ProcessQuery(userID string, tokens []token) (intermediateEmoteToken, error)
 				stack.push(first)
 				stack.push(second)
 			case ">gray":
-				if err := unaryTokenHandler(
-					userID,
-					&stack,
-					token,
-					func(x *webp.WEBP) modifiers.Modifier {
-						return modifiers.Gray{
-							In: x,
-						}
-					},
-				); err != nil {
+				if err := unaryTokenHandler(userID, &stack, token, modifiers.Gray); err != nil {
 					return "", err
 				}
 			case ">shake":
-				if err := unaryTokenHandler(
-					userID,
-					&stack,
-					token,
-					func(x *webp.WEBP) modifiers.Modifier {
-						return modifiers.Shake{
-							In: x,
-						}
-					},
-				); err != nil {
+				if err := unaryTokenHandler(userID, &stack, token, modifiers.Shake); err != nil {
 					return "", err
 				}
 			case ">slide_in":
-				if err := unaryTokenHandler(
-					userID,
-					&stack,
-					token,
-					func(x *webp.WEBP) modifiers.Modifier {
-						return modifiers.SlideIn{
-							In: x,
-						}
-					},
-				); err != nil {
+				if err := unaryTokenHandler(userID, &stack, token, modifiers.SlideIn); err != nil {
 					return "", err
 				}
 			case ">rave":
-				if err := unaryTokenHandler(
-					userID,
-					&stack,
-					token,
-					func(x *webp.WEBP) modifiers.Modifier {
-						return modifiers.Rave{
-							In: x,
-						}
-					},
-				); err != nil {
+				if err := unaryTokenHandler(userID, &stack, token, modifiers.Rave); err != nil {
 					return "", err
 				}
 			default:

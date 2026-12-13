@@ -9,11 +9,7 @@ import (
 	"github.com/rprtr258/twitch-emotes-modifier-plugin/internal"
 )
 
-type StackX struct {
-	First, Second *webp.WEBP
-}
-
-func (m StackX) stack(a, b *image.RGBA) *image.RGBA {
+func concatX(a, b *image.RGBA) *image.RGBA {
 	buf := make([]uint8, 0, len(a.Pix)+len(b.Pix))
 	for i := 0; i < a.Rect.Dy(); i++ {
 		buf = append(buf, a.Pix[i*a.Stride:][:a.Stride]...)
@@ -27,23 +23,28 @@ func (m StackX) stack(a, b *image.RGBA) *image.RGBA {
 	}
 }
 
+// StackX places two emotes side by side, merging their animations frame by
+// frame so both stay in sync.
 // TODO: fix animation slowdown for some reason for >dup>revt>stackx and >dup>revt>stacky
-func (m StackX) Modify() (*webp.WEBP, error) {
-	first := internal.RGBA(m.First.Image[0])
-	second := internal.RGBA(m.Second.Image[0])
-	if first.Rect.Dy() != second.Rect.Dy() {
-		return nil, errors.Errorf("unequal heights on x-stack: %d and %d", first.Rect.Dy(), second.Rect.Dy())
+func StackX(first, second *webp.WEBP) (*webp.WEBP, error) {
+	firstFrame := internal.RGBA(first.Image[0])
+	secondFrame := internal.RGBA(second.Image[0])
+	if firstFrame.Rect.Dy() != secondFrame.Rect.Dy() {
+		return nil, errors.Errorf(
+			"unequal heights on x-stack: %d and %d",
+			firstFrame.Rect.Dy(), secondFrame.Rect.Dy(),
+		)
 	}
 
-	mergedTimestamps := internal.MergeTimeSeries(m.First.Delay, m.Second.Delay)
+	mergedTimestamps := internal.MergeTimeSeries(first.Delay, second.Delay)
 
 	images := make([]image.Image, len(mergedTimestamps))
 	delays := make([]int, len(mergedTimestamps))
 	// TODO: cache same frames stacked
 	for i, ts := range mergedTimestamps {
-		images[i] = m.stack(
-			internal.RGBA(m.First.Image[ts.Frames[0]]),
-			internal.RGBA(m.Second.Image[ts.Frames[1]]),
+		images[i] = concatX(
+			internal.RGBA(first.Image[ts.Frames[0]]),
+			internal.RGBA(second.Image[ts.Frames[1]]),
 		)
 		delays[i] = ts.Delay
 	}
@@ -51,15 +52,11 @@ func (m StackX) Modify() (*webp.WEBP, error) {
 	return &webp.WEBP{
 		Image:     images,
 		Delay:     delays,
-		LoopCount: m.First.LoopCount * m.Second.LoopCount,
+		LoopCount: first.LoopCount * second.LoopCount,
 	}, nil
 }
 
-type StackY struct {
-	First, Second *webp.WEBP
-}
-
-func (m StackY) stack(a, b *image.RGBA) *image.RGBA {
+func concatY(a, b *image.RGBA) *image.RGBA {
 	buf := make([]uint8, 0, len(a.Pix)+len(b.Pix))
 	buf = append(buf, a.Pix...)
 	buf = append(buf, b.Pix...)
@@ -71,50 +68,55 @@ func (m StackY) stack(a, b *image.RGBA) *image.RGBA {
 	}
 }
 
-func (m StackY) Modify() (*webp.WEBP, error) {
-	first := internal.RGBA(m.First.Image[0])
-	second := internal.RGBA(m.Second.Image[0])
-	if first.Rect.Dx() != second.Rect.Dx() {
-		return nil, errors.Errorf("unequal widths on y-stack: %d and %d", first.Rect.Dx(), second.Rect.Dx())
+// StackY places two emotes one above the other, merging their animations
+// frame by frame so both stay in sync.
+func StackY(first, second *webp.WEBP) (*webp.WEBP, error) {
+	firstFrame := internal.RGBA(first.Image[0])
+	secondFrame := internal.RGBA(second.Image[0])
+	if firstFrame.Rect.Dx() != secondFrame.Rect.Dx() {
+		return nil, errors.Errorf(
+			"unequal widths on y-stack: %d and %d",
+			firstFrame.Rect.Dx(), secondFrame.Rect.Dx(),
+		)
 	}
 
-	mergedTimestamps := internal.MergeTimeSeries(m.First.Delay, m.Second.Delay)
+	mergedTimestamps := internal.MergeTimeSeries(first.Delay, second.Delay)
 
 	// TODO: cache same frames stacked
 	images := make([]image.Image, len(mergedTimestamps))
 	delays := make([]int, len(mergedTimestamps))
 	for i, ts := range mergedTimestamps {
-		images[i] = m.stack(internal.RGBA(m.First.Image[ts.Frames[0]]), internal.RGBA(m.Second.Image[ts.Frames[1]]))
+		images[i] = concatY(
+			internal.RGBA(first.Image[ts.Frames[0]]),
+			internal.RGBA(second.Image[ts.Frames[1]]),
+		)
 		delays[i] = ts.Delay
 	}
 
 	return &webp.WEBP{
 		Image:     images,
 		Delay:     delays,
-		LoopCount: m.First.LoopCount * m.Second.LoopCount,
+		LoopCount: first.LoopCount * second.LoopCount,
 	}, nil
 }
 
-type StackT struct {
-	First, Second *webp.WEBP
-}
+// StackT plays the first emote and then the second one, one after another.
+func StackT(first, second *webp.WEBP) (*webp.WEBP, error) {
+	images := make([]image.Image, 0, len(first.Image)+len(second.Image))
+	delays := make([]int, 0, len(first.Delay)+len(second.Delay))
 
-func (m StackT) Modify() (*webp.WEBP, error) {
-	images := make([]image.Image, 0, len(m.First.Image)+len(m.Second.Image))
-	delays := make([]int, 0, len(m.First.Image)+len(m.Second.Image))
-
-	for i, frame := range m.First.Image {
+	for i, frame := range first.Image {
 		images = append(images, frame)
-		delays = append(delays, m.First.Delay[i])
+		delays = append(delays, first.Delay[i])
 	}
-	for i, frame := range m.Second.Image {
+	for i, frame := range second.Image {
 		images = append(images, frame)
-		delays = append(delays, m.Second.Delay[i])
+		delays = append(delays, second.Delay[i])
 	}
 
 	return &webp.WEBP{
 		Image:     images,
 		Delay:     delays,
-		LoopCount: m.First.LoopCount + m.Second.LoopCount,
+		LoopCount: first.LoopCount + second.LoopCount,
 	}, nil
 }
