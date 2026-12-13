@@ -7,6 +7,8 @@ import (
 
 	"github.com/gen2brain/webp"
 	"github.com/pkg/errors"
+
+	"github.com/rprtr258/twitch-emotes-modifier-plugin/internal"
 )
 
 func rgb2hsv(r float64, g float64, b float64) (h float64, s float64, v float64) {
@@ -145,16 +147,16 @@ type Rave struct {
 }
 
 func (m Rave) Modify() (*webp.WEBP, error) {
-	totalTime := 0
-	for _, d := range m.In.Delay {
-		totalTime += d
-	}
+	// hue rotates over animation time, so the per-frame delays are prefix
+	// summed into frame timestamps
+	timestamps := internal.DelaysToTimestamps(m.In.Delay)
+	totalTime := timestamps[len(timestamps)-1]
 
 	images := make([]image.Image, len(m.In.Image))
 	for i, frame := range m.In.Image {
 		newFrame := hueImage{
 			img: frame,
-			hue: 360 * float64(m.In.Delay[i]) / float64(totalTime), // TODO: prefix sum instead of just [i]
+			hue: 360 * float64(timestamps[i]) / float64(totalTime),
 		}
 
 		images[i] = newFrame

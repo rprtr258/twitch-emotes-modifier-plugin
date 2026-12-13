@@ -5,22 +5,35 @@ import (
 	"iter"
 )
 
-type mergedTimestamp struct {
-	Timestamp int
-	Frames    []int
+type mergedFrame struct {
+	// Delay of the merged frame, in milliseconds.
+	Delay int
+	// Indexes of the source frames shown during the merged frame.
+	Frames []int
 }
 
-func mergeTimeSeries(first, second []int) []mergedTimestamp {
+// mergeTimeSeries merges two per-frame delay series, looping the second one
+// until the first one ends. The merge itself works on cumulative timestamps;
+// inputs and output stay per-frame delays.
+func mergeTimeSeries(first, second []int) []mergedFrame {
 	// if second is static
 	if len(second) == 1 && second[0] == 0 {
-		res := make([]mergedTimestamp, 0, len(first))
-		for i, ts := range first {
-			res = append(res, mergedTimestamp{
-				Timestamp: ts,
-				Frames:    []int{i, 0},
+		res := make([]mergedFrame, 0, len(first))
+		for i, d := range first {
+			res = append(res, mergedFrame{
+				Delay:  d,
+				Frames: []int{i, 0},
 			})
 		}
 		return res
+	}
+
+	firstTimestamps := DelaysToTimestamps(first)
+	secondTimestamps := DelaysToTimestamps(second)
+
+	type mergedTimestamp struct {
+		Timestamp int
+		Frames    []int
 	}
 
 	res := make([]mergedTimestamp, 0, len(first)+len(second))
@@ -29,45 +42,65 @@ func mergeTimeSeries(first, second []int) []mergedTimestamp {
 	for i < len(first) {
 		var m mergedTimestamp
 		switch {
-		case first[i] < second[j]+secondOffset:
+		case firstTimestamps[i] < secondTimestamps[j]+secondOffset:
 			m = mergedTimestamp{
-				Timestamp: first[i],
+				Timestamp: firstTimestamps[i],
 				Frames:    []int{i, j},
 			}
 			i++
-		case first[i] > second[j]+secondOffset:
+		case firstTimestamps[i] > secondTimestamps[j]+secondOffset:
 			m = mergedTimestamp{
-				Timestamp: second[j] + secondOffset,
+				Timestamp: secondTimestamps[j] + secondOffset,
 				Frames:    []int{i, j},
 			}
 			j++
 			if j == len(second) {
 				j = 0
-				secondOffset += second[len(second)-1]
+				secondOffset += secondTimestamps[len(second)-1]
 			}
-		case first[i] == second[j]+secondOffset:
+		case firstTimestamps[i] == secondTimestamps[j]+secondOffset:
 			m = mergedTimestamp{
-				Timestamp: first[i],
+				Timestamp: firstTimestamps[i],
 				Frames:    []int{i, j},
 			}
 			i++
 			j++
 			if j == len(second) {
 				j = 0
-				secondOffset += second[len(second)-1]
+				secondOffset += secondTimestamps[len(second)-1]
 			}
 		}
 		res = append(res, m)
 	}
-	return res
+
+	// cumulative timestamps back to per-frame delays
+	merged := make([]mergedFrame, len(res))
+	prev := 0
+	for k, m := range res {
+		merged[k] = mergedFrame{
+			Delay:  m.Timestamp - prev,
+			Frames: m.Frames,
+		}
+		prev = m.Timestamp
+	}
+	return merged
 }
 
-func MergeTimeSeries(first, second []int) []mergedTimestamp {
+func MergeTimeSeries(first, second []int) []mergedFrame {
 	if len(first) == 0 || len(second) == 0 {
 		panic("time series must not be empty")
 	}
 
-	if first[len(first)-1] < second[len(second)-1] {
+	firstTotal := first[len(first)-1]
+	for _, d := range first[:len(first)-1] {
+		firstTotal += d
+	}
+	secondTotal := second[len(second)-1]
+	for _, d := range second[:len(second)-1] {
+		secondTotal += d
+	}
+
+	if firstTotal < secondTotal {
 		res := mergeTimeSeries(second, first)
 		for i := range res {
 			res[i].Frames = []int{
@@ -79,31 +112,6 @@ func MergeTimeSeries(first, second []int) []mergedTimestamp {
 	}
 
 	return mergeTimeSeries(first, second)
-}
-
-func ReverseTimestamps(timestamps []int) []int {
-	if len(timestamps) < 2 {
-		return timestamps
-	}
-
-	n := len(timestamps)
-
-	res := make([]int, 0, n)
-	res = append(
-		res,
-		timestamps[n-1]-timestamps[n-2],
-	)
-	for i := 1; i < n-1; i++ {
-		res = append(
-			res,
-			res[i-1]+timestamps[n-i-1]-timestamps[n-i-2],
-		)
-	}
-	res = append(
-		res,
-		res[n-2]+timestamps[0],
-	)
-	return res
 }
 
 func DelaysToTimestamps(delays []int) []int {

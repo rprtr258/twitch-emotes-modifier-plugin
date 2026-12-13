@@ -21,7 +21,6 @@ func (m Over) Modify() (*webp.WEBP, error) {
 	for k, ts := range mergedTimestamps {
 		firstFrame := internal.RGBA(m.First.Image[ts.Frames[0]])
 		secondFrame := internal.RGBA(m.Second.Image[ts.Frames[1]])
-
 		// buffer must be freshly allocated per frame: frames are stored by
 		// reference, so a reused buffer would make all frames the same image
 		buf := append([]uint8{}, firstFrame.Pix...)
@@ -44,7 +43,7 @@ func (m Over) Modify() (*webp.WEBP, error) {
 		}
 
 		images[k] = firstFrameCopy
-		delays[k] = ts.Timestamp
+		delays[k] = ts.Delay
 	}
 
 	return &webp.WEBP{

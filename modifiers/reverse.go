@@ -77,16 +77,17 @@ type ReverseT struct {
 }
 
 func (m ReverseT) Modify() (*webp.WEBP, error) {
-	timestamps := internal.ReverseTimestamps(m.In.Delay)
-
 	images := make([]image.Image, len(m.In.Image))
+	delays := make([]int, len(m.In.Delay))
 	for i := range m.In.Image {
-		images[i] = m.In.Image[len(m.In.Image)-i-1]
+		k := len(m.In.Image) - i - 1
+		images[i] = m.In.Image[k]
+		delays[i] = m.In.Delay[k]
 	}
 
 	return &webp.WEBP{
 		Image:     images,
-		Delay:     timestamps,
+		Delay:     delays,
 		LoopCount: m.In.LoopCount,
 	}, nil
 }

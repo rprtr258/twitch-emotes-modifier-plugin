@@ -6,6 +6,8 @@ import (
 	"os"
 
 	"github.com/gen2brain/webp"
+
+	"github.com/rprtr258/twitch-emotes-modifier-plugin/internal"
 )
 
 func loadEmote(filename string) (*webp.WEBP, error) {
@@ -23,15 +25,6 @@ func loadEmote(filename string) (*webp.WEBP, error) {
 	return anim, nil
 }
 
-func durations(timestamps []int) []int {
-	res := make([]int, len(timestamps))
-	res[0] = timestamps[0]
-	for i := 1; i < len(timestamps); i++ {
-		res[i] = timestamps[i] - timestamps[i-1]
-	}
-	return res
-}
-
 func run() error {
 	img, err := loadEmote(os.Args[1])
 	if err != nil {
@@ -40,8 +33,8 @@ func run() error {
 
 	fmt.Println("Dimensions:", img.Image[0].Bounds().Dx(), "*", img.Image[0].Bounds().Dy())
 	fmt.Println("Frames:", len(img.Image))
-	fmt.Println("Durations:", durations(img.Delay))
-	fmt.Println("Timestamps:", img.Delay)
+	fmt.Println("Durations:", img.Delay)
+	fmt.Println("Timestamps:", internal.DelaysToTimestamps(img.Delay))
 	return nil
 }
 

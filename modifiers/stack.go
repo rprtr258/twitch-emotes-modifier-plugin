@@ -45,7 +45,7 @@ func (m StackX) Modify() (*webp.WEBP, error) {
 			internal.RGBA(m.First.Image[ts.Frames[0]]),
 			internal.RGBA(m.Second.Image[ts.Frames[1]]),
 		)
-		delays[i] = ts.Timestamp
+		delays[i] = ts.Delay
 	}
 
 	return &webp.WEBP{
@@ -85,7 +85,7 @@ func (m StackY) Modify() (*webp.WEBP, error) {
 	delays := make([]int, len(mergedTimestamps))
 	for i, ts := range mergedTimestamps {
 		images[i] = m.stack(internal.RGBA(m.First.Image[ts.Frames[0]]), internal.RGBA(m.Second.Image[ts.Frames[1]]))
-		delays[i] = ts.Timestamp
+		delays[i] = ts.Delay
 	}
 
 	return &webp.WEBP{
@@ -103,14 +103,13 @@ func (m StackT) Modify() (*webp.WEBP, error) {
 	images := make([]image.Image, 0, len(m.First.Image)+len(m.Second.Image))
 	delays := make([]int, 0, len(m.First.Image)+len(m.Second.Image))
 
-	offset := m.First.Delay[len(m.First.Delay)-1]
 	for i, frame := range m.First.Image {
 		images = append(images, frame)
 		delays = append(delays, m.First.Delay[i])
 	}
 	for i, frame := range m.Second.Image {
 		images = append(images, frame)
-		delays = append(delays, offset+m.Second.Delay[i])
+		delays = append(delays, m.Second.Delay[i])
 	}
 
 	return &webp.WEBP{
