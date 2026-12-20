@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/pkg/errors"
 	"github.com/rs/zerolog/log"
@@ -21,10 +22,7 @@ func run() error {
 	case "api":
 		return runApi()
 	default:
-		if len(os.Args) != 2 {
-			return errors.Errorf("usage: %s <query>", filepath.Base(os.Args[0]))
-		}
-		return runTwemod(os.Args[1])
+		return runTwemod(strings.Join(os.Args[1:], " "))
 	}
 }
 

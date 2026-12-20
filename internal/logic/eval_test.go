@@ -57,7 +57,7 @@ func TestProcessQueryUnary(t *testing.T) {
 
 	res, err := ProcessQuery(DefaultUserID, []token{
 		intermediateEmoteToken("aaa"),
-		modifierToken(">revx"),
+		modifierToken("revx"),
 	})
 	require.NoError(t, err)
 	require.Equal(t, hash("aaa>revx"), res)
@@ -74,7 +74,7 @@ func TestProcessQueryLinearCoefficient(t *testing.T) {
 	res, err := ProcessQuery(DefaultUserID, []token{
 		floatToken(0.5),
 		intermediateEmoteToken("aaa"),
-		modifierToken(">scalex"),
+		modifierToken("scalex"),
 	})
 	require.NoError(t, err)
 	require.Equal(t, hash("aaa>scalex0.500000"), res)
@@ -92,7 +92,7 @@ func TestProcessQueryCacheHit(t *testing.T) {
 
 	res, err := ProcessQuery(DefaultUserID, []token{
 		intermediateEmoteToken("aaa"),
-		modifierToken(">revx"),
+		modifierToken("revx"),
 	})
 	require.NoError(t, err)
 	require.Equal(t, key, res)
@@ -108,8 +108,8 @@ func TestProcessQueryDupStackT(t *testing.T) {
 
 	res, err := ProcessQuery(DefaultUserID, []token{
 		intermediateEmoteToken("aaa"),
-		modifierToken(">dup"),
-		modifierToken(">stackt"),
+		modifierToken("dup"),
+		modifierToken("stackt"),
 	})
 	require.NoError(t, err)
 	require.Equal(t, hash("aaa,aaa>stackt"), res)
@@ -124,23 +124,22 @@ func TestProcessQuerySwap(t *testing.T) {
 	res, err := ProcessQuery(DefaultUserID, []token{
 		intermediateEmoteToken("aaa"),
 		intermediateEmoteToken("bbb"),
-		modifierToken(">swap"),
-		modifierToken(">stackt"),
+		modifierToken("swap"),
+		modifierToken("stackt"),
 	})
 	require.NoError(t, err)
 	require.Equal(t, hash("bbb,aaa>stackt"), res)
 }
 
-func TestProcessQuerySeparator(t *testing.T) {
+func TestProcessQueryBinary(t *testing.T) {
 	chdirTemp(t)
 	writeAnim(t, "aaa", []int{100}, color.RGBA{R: 255, A: 255})
 	writeAnim(t, "bbb", []int{100}, color.RGBA{G: 255, A: 255})
 
 	res, err := ProcessQuery(DefaultUserID, []token{
 		intermediateEmoteToken("aaa"),
-		modifierToken(","),
 		intermediateEmoteToken("bbb"),
-		modifierToken(">stackx"),
+		modifierToken("stackx"),
 	})
 	require.NoError(t, err)
 	require.Equal(t, hash("aaa,bbb>stackx"), res)
@@ -174,27 +173,27 @@ func TestProcessQueryErrors(t *testing.T) {
 		},
 		{
 			name:   "unknown modifier",
-			tokens: []token{intermediateEmoteToken("aaa"), modifierToken(">nope")},
+			tokens: []token{intermediateEmoteToken("aaa"), modifierToken("nope")},
 			errMsg: "unknown modifier",
 		},
 		{
 			name:   "unary without operand",
-			tokens: []token{modifierToken(">revx")},
+			tokens: []token{modifierToken("revx")},
 			errMsg: "expected emote on stack",
 		},
 		{
 			name:   "unary on float",
-			tokens: []token{floatToken(0.5), modifierToken(">revx")},
+			tokens: []token{floatToken(0.5), modifierToken("revx")},
 			errMsg: "expected emote on stack",
 		},
 		{
 			name:   "binary missing second operand",
-			tokens: []token{intermediateEmoteToken("aaa"), modifierToken(">over")},
+			tokens: []token{intermediateEmoteToken("aaa"), modifierToken("over")},
 			errMsg: "expected emote on stack",
 		},
 		{
 			name:   "linear missing coefficient",
-			tokens: []token{intermediateEmoteToken("aaa"), modifierToken(">scalex")},
+			tokens: []token{intermediateEmoteToken("aaa"), modifierToken("scalex")},
 			errMsg: "tried to pop number from empty stack",
 		},
 	} {

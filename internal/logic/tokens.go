@@ -3,54 +3,9 @@
 package logic
 
 import (
+	"regexp"
 	"strconv"
 	"strings"
-
-	"github.com/hedhyw/rex/pkg/rex"
-)
-
-var (
-	modifierPattern = rex.Group.Composite(
-		// ids separator
-		rex.Common.Text(`,`),
-		// match modifiers
-		rex.Common.Text(`>over`),
-		rex.Common.Text(`>revx`),
-		rex.Common.Text(`>revy`),
-		rex.Common.Text(`>revt`),
-		rex.Common.Text(`>stackx`),
-		rex.Common.Text(`>stacky`),
-		rex.Common.Text(`>stackt`),
-		rex.Common.Text(`>scalex`),
-		rex.Common.Text(`>scaley`),
-		rex.Common.Text(`>scalet`),
-		rex.Common.Text(`>iscalex`),
-		rex.Common.Text(`>iscaley`),
-		rex.Common.Text(`>iscalet`),
-		rex.Common.Text(`>dscalex`),
-		rex.Common.Text(`>dscaley`),
-		rex.Common.Text(`>dscalet`),
-		rex.Common.Text(`>dup`),
-		rex.Common.Text(`>swap`),
-		rex.Common.Text(`>gray`),
-		rex.Common.Text(`>shake`),
-		rex.Common.Text(`>slide_in`),
-		rex.Common.Text(`>rave`),
-	)
-	modifierRE = rex.New(modifierPattern).MustCompile()
-	// match emote name
-	emoteRE = rex.Common.Class(
-		rex.Chars.Alphanumeric(),
-		rex.Chars.Runes("-_():"),
-	).Repeat().Between(2, 99)
-	floatRE = rex.Common.Raw(`[0-9]+\.?[0-9]*`)
-	// TokenRE matches every token of the stack language: emote names, float
-	// coefficients, and modifiers.
-	TokenRE = rex.New(rex.Group.Composite(
-		emoteRE,
-		floatRE,
-		modifierPattern,
-	)).MustCompile()
 )
 
 type token interface {
@@ -73,47 +28,84 @@ type floatToken float64
 
 func (floatToken) isToken() {}
 
-// ParseTokens classifies raw token strings into typed stack-machine tokens:
-// modifiers first, then floats, everything else is a 7tv emote name.
-func ParseTokens(tokens []string) []token {
-	res := make([]token, len(tokens))
-	for i, token := range tokens {
-		if modifierRE.MatchString(token) {
-			res[i] = modifierToken(token)
-		} else if f, err := strconv.ParseFloat(token, 64); err == nil {
+var decimal = regexp.MustCompile(`^[0-9]+(\.[0-9]*)?$|^\.[0-9]+$`)
+
+func isModifier(word string) bool {
+	return word == "dup" || word == "swap" || opTable[modifierToken(word)] != nil
+}
+
+// ParseTokens matches complete words so channel aliases retain their spelling.
+func ParseTokens(words []string) []token {
+	res := make([]token, len(words))
+	for i, word := range words {
+		switch {
+		case isModifier(word):
+			res[i] = modifierToken(word)
+		case decimal.MatchString(word):
+			f, _ := strconv.ParseFloat(word, 64)
 			res[i] = floatToken(f)
-		} else {
-			res[i] = seventvEmoteToken(token)
+		default:
+			res[i] = seventvEmoteToken(word)
 		}
 	}
 	return res
 }
 
-// ParseQuery tokenizes a raw query string (as typed on the command line)
-// into stack-machine tokens.
 func ParseQuery(query string) []token {
-	return ParseTokens(TokenRE.FindAllString(query, -1))
+	return ParseTokens(strings.Fields(query))
 }
 
-// ParseMessage extracts queries from a chat message: a whitespace-separated
-// word counts as a query only when it consists entirely of tokens, so plain
-// words and words with trailing junk are left alone.
+// ParseMessage finds complete combinations within prose. Try each starting
+// word and keep the longest prefix that reduces to a single result.
 func ParseMessage(message string) [][]string {
-	prompts := [][]string{}
-	for word := range strings.FieldsSeq(message) {
-		indexes := TokenRE.FindAllIndex([]byte(word), -1)
-		if len(indexes) < 2 ||
-			indexes[0][0] > 0 ||
-			indexes[len(indexes)-1][1] < len(word)-1 {
+	words := strings.Fields(message)
+	var prompts [][]string
+	for len(words) > 0 {
+		n := combinationLength(words[:min(len(words), 40)])
+		if n == 0 {
+			words = words[1:]
 			continue
 		}
-
-		tokens := make([]string, len(indexes))
-		for i, idx := range indexes {
-			tokens[i] = word[idx[0]:idx[1]]
-		}
-
-		prompts = append(prompts, tokens)
+		words[n-1] = strings.TrimRight(words[n-1], "!?.")
+		prompts = append(prompts, words[:n])
+		words = words[n:]
 	}
 	return prompts
+}
+
+func combinationLength(words []string) int {
+	depth, end := 0, 0
+	for i, word := range words {
+		op := strings.TrimRight(word, "!?.")
+		if !isModifier(op) {
+			if strings.ContainsAny(word, ",>") || strings.Contains(word, "://") {
+				break
+			}
+			depth++
+			continue
+		}
+		if depth == 0 {
+			break
+		}
+		switch op {
+		case "dup":
+			depth++
+		case "swap":
+			if depth < 2 {
+				return end
+			}
+		case "over", "stackx", "stacky", "stackt", "scalex", "scaley", "scalet":
+			depth--
+		}
+		if depth == 0 {
+			break
+		}
+		if depth == 1 {
+			end = i + 1
+		}
+		if op != word {
+			break
+		}
+	}
+	return end
 }

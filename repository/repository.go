@@ -10,10 +10,11 @@ import (
 	"github.com/rprtr258/xerr"
 )
 
-// The zero value stores WebPs on disk. A browser worker supplies a fresh
-// map for each preview and discards it when the render finishes.
+// The zero value stores WebPs on disk. In memory mode, Lookup can supply
+// previously saved images on demand from the browser's cache.
 type EmotesRepository struct {
 	Memory map[string][]byte
+	Lookup func(id string) []byte
 }
 
 func objectErr(err error, message, objectID string) error {
@@ -86,8 +87,16 @@ func (r EmotesRepository) SaveObject(enc *webp.WEBP, objectID string) error {
 
 func (r EmotesRepository) IsCached(emoteID string) bool {
 	if r.Memory != nil {
-		_, ok := r.Memory[emoteID]
-		return ok
+		if _, ok := r.Memory[emoteID]; ok {
+			return true
+		}
+		if r.Lookup != nil {
+			if data := r.Lookup(emoteID); len(data) > 0 {
+				r.Memory[emoteID] = data
+				return true
+			}
+		}
+		return false
 	}
 	imageFilename := emoteID + ".webp"
 	_, err := os.Stat(imageFilename)

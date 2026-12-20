@@ -1,16 +1,33 @@
 # twitch emotes modifier
 
-Modify and combine twitch emotes to create new ones.
+Modify and combine a Twitch channel’s 7TV emotes.
 
 ## Preview in the browser
 
 The [GitHub Pages preview](https://rprtr258.github.io/twitch-emotes-modifier-plugin/)
 runs the Go renderer in a WebAssembly worker. Enter a Twitch username such as
-`rprtr258` and a combination such as `vahui,DIESOFCRINGE>stackx`. The browser
+`rprtr258` and a combination such as `vahui DIESOFCRINGE stackx`. The browser
 looks up the username with [DecAPI](https://decapi.me/), then requests the
-channel’s emote set and source images from 7TV. The expression and generated
-images stay in the browser. The preview needs internet access and works
-without a rendering server, Twitch credentials or an FFZ installation.
+channel’s emote set from 7TV. Type part of a name in the combination field
+and select a suggestion with the mouse or the arrow keys and Enter.
+Try **забыл** to preview a single emote in `refferency`. Add `revx` to flip it
+horizontally. Select any step in the **Combination tree** to inspect its image
+or scale factor. **Show result** returns to the final image without changing
+the expression or history.
+
+The browser caches channel aliases for ten minutes and reuses source images
+and rendered steps when you edit a combination. With browser storage enabled,
+the cache survives reloads. Changing a modifier only requires rendering the
+steps that depend on the change.
+
+**History** keeps thumbnails, channel names and expressions for the last 30
+distinct successful previews in this browser, newest first. Select an entry to
+render it again with the current channel aliases. Use **Clear** to remove the
+saved entries.
+
+The browser downloads full-size images only for the preview. The expression
+and generated images stay in the browser. The preview needs internet access
+and works without a rendering server, Twitch credentials or an FFZ installation.
 
 ### Build and deploy
 
@@ -72,14 +89,15 @@ to see the images. No Twitch login or API key is needed by the server.
 
 ### Try it
 
-Write a combination as a single word anywhere in a chat message. For example,
-the preview uses the channel `rprtr258` (Twitch ID `70930005`).
+Separate emote names, numbers and modifiers with spaces. Try these in
+`rprtr258` (Twitch ID `70930005`).
 
-- `vahui>dup>revx>stackx` puts a mirrored copy next to the original.
-- `TrollDespair,SnowTime>over` layers snow over the first emote.
-- `hello vahui>gray!` changes only the emote and keeps the punctuation.
+- `vahui dup revx stackx` puts a mirrored copy next to the original.
+- `TrollDespair SnowTime over` layers snow over the first emote.
+- `hello vahui gray!` changes only the emote and keeps the punctuation.
 
-In another channel, replace the names with that channel's exact 7TV aliases.
+Use the channel’s exact 7TV aliases. For example, `забыл revx` flips
+`забыл` horizontally in `refferency`.
 Native Twitch, BTTV and FFZ emotes are outside the renderer's current scope.
 Hover over a result to see its expression. If a name is missing, a combination
 is invalid or too large, or the server is offline, the text stays visible.
@@ -122,157 +140,170 @@ pixels across all frames (128 MiB of RGBA output).
 
 ## How to use
 
-This project defines stack language used like this:
-```
-vahui>dup>stacky,Widevahui>iscaley>iscalex>stackx
-```
-This program does following:
-1. pushes [vahui](https://7tv.app/emotes/62c5c34724fb1819d9f08b4d) emote on stack
-1. `dup`licates emote on stack
-1. `stack`s two emotes on stack by `y` axis, then pushes result back to stack
-1. pushes [Widevahui](https://7tv.app/emotes/63053d5701b7faa7ef5f2a78) emote on stack
-1. `i`ncreases `scale` of top stack emote by `y` axis, then pushes result back to stack
-1. `i`ncreases `scale` of top stack emote by `x` axis, then pushes result back to stack
-1. `stack`s two emotes on stack by `x` axis, then pushes result back to stack
+The CLI uses the same space-separated syntax as chat and the preview.
+For example, `go run . 0.5 vahui scalex` halves the width of `vahui`.
+Here’s how to combine two results in one expression.
 
-(someday i will make more graphicals explanations)
+```
+vahui dup stacky Widevahui iscaley iscalex stackx
+```
+
+1. `vahui dup stacky` stacks two copies of [vahui](https://7tv.app/emotes/62c5c34724fb1819d9f08b4d) vertically.
+2. `Widevahui iscaley iscalex` doubles the height and width of [Widevahui](https://7tv.app/emotes/63053d5701b7faa7ef5f2a78).
+3. `stackx` places the two results side by side.
 
 ### Examples
-Some examples to begin with, each with its result attached below the query.
-Run `go run ./cmd/update-readme` to regenerate the section; queries without an image failed to run.
+
+These examples use the 7TV aliases in `rprtr258`. To regenerate the images
+and modifier tables, run `go run ./cmd/update-readme` from the repository root.
 
 <!-- examples:start -->
-`TrollDespair,SnowTime>over`
+`vahui dup revx stackx`
 
-![TrollDespair,SnowTime>over](examples/0bec73feca45003e5c84ec79654f6bdd8afda75d.webp)
+![vahui dup revx stackx](examples/15f0af50492c6329fb9dac6f37f9d6847666361d.webp)
 
-`Susge>dup>revx>stackx>dup>revy>stacky>revx`
+`0.5 vahui scalex`
 
-![Susge>dup>revx>stackx>dup>revy>stacky>revx](examples/50b85f8285659365c1a558ebb420dba2826c7aaf.webp)
+![0.5 vahui scalex](examples/a1120bf769c62e9ca756c57a91bce479f70a49fb.webp)
 
-`DIESOFCRINGE>dscalex`
+`vahui DIESOFCRINGE stackx`
 
-![DIESOFCRINGE>dscalex](examples/24d5f66ab01518b5c6af73e8828dbf2d76179997.webp)
+![vahui DIESOFCRINGE stackx](examples/9a2d4a90d095f8635786c590e320abe4311ef801.webp)
 
-`DIESOFCRINGE>dscaley`
+`TrollDespair SnowTime over`
 
-![DIESOFCRINGE>dscaley](examples/e580e7be47f60ae6ac9af9e302eea9f366d47bf0.webp)
+![TrollDespair SnowTime over](examples/0bec73feca45003e5c84ec79654f6bdd8afda75d.webp)
 
-`DIESOFCRINGE>iscalex>iscalex>iscalex>dscalet>dscalet`
+`Susge dup revx stackx dup revy stacky revx`
 
-![DIESOFCRINGE>iscalex>iscalex>iscalex>dscalet>dscalet](examples/4b7ca926cb0849ca5ed0c13fece359175b6be7bd.webp)
+![Susge dup revx stackx dup revy stacky revx](examples/50b85f8285659365c1a558ebb420dba2826c7aaf.webp)
 
-`vahui>dup>stacky,Widevahui>iscaley>iscalex>stackx`
+`DIESOFCRINGE dscalex`
 
-![vahui>dup>stacky,Widevahui>iscaley>iscalex>stackx](examples/940b7e073173566c939f4054ed5857046d486534.webp)
+![DIESOFCRINGE dscalex](examples/24d5f66ab01518b5c6af73e8828dbf2d76179997.webp)
 
-`vahui,Widevahui,vahui>stackx>stackx`
+`DIESOFCRINGE dscaley`
 
-![vahui,Widevahui,vahui>stackx>stackx](examples/801898df473cc703f00b7644be1e856c6a44e667.webp)
+![DIESOFCRINGE dscaley](examples/e580e7be47f60ae6ac9af9e302eea9f366d47bf0.webp)
 
-`Widevahui,vahui>stackx`
+`DIESOFCRINGE iscalex iscalex iscalex dscalet dscalet`
 
-![Widevahui,vahui>stackx](examples/060cdf6a3205f34a6e57c1db520a02547d374d35.webp)
+![DIESOFCRINGE iscalex iscalex iscalex dscalet dscalet](examples/4b7ca926cb0849ca5ed0c13fece359175b6be7bd.webp)
 
-`Widevahui>iscaley>iscalex`
+`vahui dup stacky Widevahui iscaley iscalex stackx`
 
-![Widevahui>iscaley>iscalex](examples/9ccc6a1f5a038eb1e9c54b5bfa4ba703949a94b6.webp)
+![vahui dup stacky Widevahui iscaley iscalex stackx](examples/940b7e073173566c939f4054ed5857046d486534.webp)
 
-`TrollDespair,JailTime>over`
+`vahui Widevahui vahui stackx stackx`
 
-![TrollDespair,JailTime>over](examples/40bdb2a880a063a0318c0c18bf23f645fc228623.webp)
+![vahui Widevahui vahui stackx stackx](examples/801898df473cc703f00b7644be1e856c6a44e667.webp)
 
-`TrollDespair,SnowTime>over`
+`Widevahui vahui stackx`
 
-![TrollDespair,SnowTime>over](examples/0bec73feca45003e5c84ec79654f6bdd8afda75d.webp)
+![Widevahui vahui stackx](examples/060cdf6a3205f34a6e57c1db520a02547d374d35.webp)
 
-`peepoClap,SnowTime>over`
+`Widevahui iscaley iscalex`
 
-![peepoClap,SnowTime>over](examples/0e0068e0ffa10eab9e3481681c2c33ae6754182c.webp)
+![Widevahui iscaley iscalex](examples/9ccc6a1f5a038eb1e9c54b5bfa4ba703949a94b6.webp)
 
-`DIESOFCRINGE>revt`
+`TrollDespair JailTime over`
 
-![DIESOFCRINGE>revt](examples/4b16d8d9b0cefe207c06cfbe4b109faa08e27961.webp)
+![TrollDespair JailTime over](examples/40bdb2a880a063a0318c0c18bf23f645fc228623.webp)
 
-`DIESOFCRINGE>revx`
+`peepoClap SnowTime over`
 
-![DIESOFCRINGE>revx](examples/ebce0928e231aa774868871536fa186f7ef89d0e.webp)
+![peepoClap SnowTime over](examples/0e0068e0ffa10eab9e3481681c2c33ae6754182c.webp)
 
-`DIESOFCRINGE>revy`
+`DIESOFCRINGE revt`
 
-![DIESOFCRINGE>revy](examples/c804f757ead65491c004f18a565877e54b31faa1.webp)
+![DIESOFCRINGE revt](examples/4b16d8d9b0cefe207c06cfbe4b109faa08e27961.webp)
 
-`DIESOFCRINGE,DIESOFCRINGE>revt>stackt`
+`DIESOFCRINGE revx`
 
-![DIESOFCRINGE,DIESOFCRINGE>revt>stackt](examples/1dd84209d53144ffa10d867b553e9f6e6c150477.webp)
+![DIESOFCRINGE revx](examples/ebce0928e231aa774868871536fa186f7ef89d0e.webp)
 
-`DIESOFCRINGE,DIESOFCRINGE>revt>stackx`
+`DIESOFCRINGE revy`
 
-![DIESOFCRINGE,DIESOFCRINGE>revt>stackx](examples/65916bf81760793423a7f21765a425b8bc18ba32.webp)
+![DIESOFCRINGE revy](examples/c804f757ead65491c004f18a565877e54b31faa1.webp)
 
-`DIESOFCRINGE,DIESOFCRINGE>revt>stacky`
+`DIESOFCRINGE DIESOFCRINGE revt stackt`
 
-![DIESOFCRINGE,DIESOFCRINGE>revt>stacky](examples/a6ca6cae842b53ec76efa11037e21c94bb79c67b.webp)
+![DIESOFCRINGE DIESOFCRINGE revt stackt](examples/1dd84209d53144ffa10d867b553e9f6e6c150477.webp)
 
-`Watching>dup>stackx,Ceiling>stackx,Resting,vahui,Ceiling>stackx>stackx,Resting,WatchingR>dup>stackx>stackx>stacky>stacky`
+`DIESOFCRINGE DIESOFCRINGE revt stackx`
 
-![Watching>dup>stackx,Ceiling>stackx,Resting,vahui,Ceiling>stackx>stackx,Resting,WatchingR>dup>stackx>stackx>stacky>stacky](examples/59ff4bda63a24e41f10e2fc2730a8ce9e11583c1.webp)
+![DIESOFCRINGE DIESOFCRINGE revt stackx](examples/65916bf81760793423a7f21765a425b8bc18ba32.webp)
+
+`DIESOFCRINGE DIESOFCRINGE revt stacky`
+
+![DIESOFCRINGE DIESOFCRINGE revt stacky](examples/a6ca6cae842b53ec76efa11037e21c94bb79c67b.webp)
+
+`Watching dup stackx Ceiling stackx Resting vahui Ceiling stackx stackx Resting WatchingR dup stackx stackx stacky stacky`
+
+![Watching dup stackx Ceiling stackx Resting vahui Ceiling stackx stackx Resting WatchingR dup stackx stackx stacky stacky](examples/59ff4bda63a24e41f10e2fc2730a8ce9e11583c1.webp)
 <!-- examples:end -->
 
 ## Available modifiers
 
 ### Meta modifiers
-Meta modifiers just manipulates stack.
-- `>dup` - `dup`licates last item on stack
-- `>swap` - `swap`s two last items on stack
+
+- `dup` copies the top item on the stack.
+- `swap` switches the top two items.
+
+Both leave two items to combine. For example, `vahui dup revx stackx`
+flips the copy horizontally and puts it next to the original.
 
 <!-- operators:nilary:start -->
 | command | stack before | stack after |
 |---|---|---|
-| `vahui>dup` | ![vahui](examples/01G7A85KAR00029YRR37CZ12TD.webp) | ![vahui](examples/01G7A85KAR00029YRR37CZ12TD.webp) ![vahui](examples/01G7A85KAR00029YRR37CZ12TD.webp) |
-| `vahui,peepoClap>swap` | ![vahui](examples/01G7A85KAR00029YRR37CZ12TD.webp) ![peepoClap](examples/01F6NET6G00009JYTB75QDKV1S.webp) | ![peepoClap](examples/01F6NET6G00009JYTB75QDKV1S.webp) ![vahui](examples/01G7A85KAR00029YRR37CZ12TD.webp) |
+| `vahui dup` | ![vahui](examples/01G7A85KAR00029YRR37CZ12TD.webp) | ![vahui](examples/01G7A85KAR00029YRR37CZ12TD.webp) ![vahui](examples/01G7A85KAR00029YRR37CZ12TD.webp) |
+| `vahui peepoClap swap` | ![vahui](examples/01G7A85KAR00029YRR37CZ12TD.webp) ![peepoClap](examples/01F6NET6G00009JYTB75QDKV1S.webp) | ![peepoClap](examples/01F6NET6G00009JYTB75QDKV1S.webp) ![vahui](examples/01G7A85KAR00029YRR37CZ12TD.webp) |
 <!-- operators:nilary:end -->
 
 ### Unary modifiers
-Unary modifiers take emote from stack, modifies it, then pushes result back to stack.
-- `>revx` - `rev`erses emote by `x` axis
-- `>revy` - `rev`erses emote by `y` axis
-- `>revt` - `rev`erses emote by `t`ime axis
-- `>iscalex` - `i`ncreases `scale` of emote by `x` axis
-- `>iscaley` - `i`ncreases `scale` of emote by `y` axis
-- `>iscalet` - `i`ncreases `scale` of emote by `t`ime axis, slowing it down
-- `>dscalex` - `d`ecreases `scale` of emote by `x` axis
-- `>dscaley` - `d`ecreases `scale` of emote by `y` axis
-- `>dscalet` - `d`ecreases `scale` of emote by `t`ime axis, speeding it up
+
+These change the top emote on the stack.
+
+- `revx` flips it horizontally, `revy` flips it vertically and `revt` reverses playback.
+- `iscalex`, `iscaley` and `iscalet` double the width, height or duration.
+- `dscalex`, `dscaley` and `dscalet` halve the width, height or duration.
+- `gray` converts the image to grayscale. Try `vahui gray`.
+- `shake` shifts each frame randomly, `slide_in` slides in from the left and `rave` cycles the hue of an animation.
+
+For a custom scale, put the factor before the emote and end with `scalex`,
+`scaley` or `scalet`. For example, `1.5 vahui scalet` stretches playback to
+1.5 times its original duration.
 
 <!-- operators:unary:start -->
 | command | stack before | stack after |
 |---|---|---|
-| `DIESOFCRINGE>revx` | ![DIESOFCRINGE](examples/01FCX95ZG80009QXBMY7YYTVBJ.webp) | ![DIESOFCRINGE>revx](examples/ebce0928e231aa774868871536fa186f7ef89d0e.webp) |
-| `DIESOFCRINGE>revy` | ![DIESOFCRINGE](examples/01FCX95ZG80009QXBMY7YYTVBJ.webp) | ![DIESOFCRINGE>revy](examples/c804f757ead65491c004f18a565877e54b31faa1.webp) |
-| `DIESOFCRINGE>revt` | ![DIESOFCRINGE](examples/01FCX95ZG80009QXBMY7YYTVBJ.webp) | ![DIESOFCRINGE>revt](examples/4b16d8d9b0cefe207c06cfbe4b109faa08e27961.webp) |
-| `DIESOFCRINGE>iscalex` | ![DIESOFCRINGE](examples/01FCX95ZG80009QXBMY7YYTVBJ.webp) | ![DIESOFCRINGE>iscalex](examples/e2c4f64efc858154d5816e35ab61e161ee7cffea.webp) |
-| `DIESOFCRINGE>iscaley` | ![DIESOFCRINGE](examples/01FCX95ZG80009QXBMY7YYTVBJ.webp) | ![DIESOFCRINGE>iscaley](examples/3a6502e863a9c5d47f05fbd92cd0c8435434eb89.webp) |
-| `DIESOFCRINGE>iscalet` | ![DIESOFCRINGE](examples/01FCX95ZG80009QXBMY7YYTVBJ.webp) | ![DIESOFCRINGE>iscalet](examples/cf1a0106ec861947d1f2e9f3743f73e5de4b327d.webp) |
-| `DIESOFCRINGE>dscalex` | ![DIESOFCRINGE](examples/01FCX95ZG80009QXBMY7YYTVBJ.webp) | ![DIESOFCRINGE>dscalex](examples/24d5f66ab01518b5c6af73e8828dbf2d76179997.webp) |
-| `DIESOFCRINGE>dscaley` | ![DIESOFCRINGE](examples/01FCX95ZG80009QXBMY7YYTVBJ.webp) | ![DIESOFCRINGE>dscaley](examples/e580e7be47f60ae6ac9af9e302eea9f366d47bf0.webp) |
-| `DIESOFCRINGE>dscalet` | ![DIESOFCRINGE](examples/01FCX95ZG80009QXBMY7YYTVBJ.webp) | ![DIESOFCRINGE>dscalet](examples/995cd8995ea9269944d5395d3796b03b0dbe5284.webp) |
+| `DIESOFCRINGE revx` | ![DIESOFCRINGE](examples/01FCX95ZG80009QXBMY7YYTVBJ.webp) | ![DIESOFCRINGE revx](examples/ebce0928e231aa774868871536fa186f7ef89d0e.webp) |
+| `DIESOFCRINGE revy` | ![DIESOFCRINGE](examples/01FCX95ZG80009QXBMY7YYTVBJ.webp) | ![DIESOFCRINGE revy](examples/c804f757ead65491c004f18a565877e54b31faa1.webp) |
+| `DIESOFCRINGE revt` | ![DIESOFCRINGE](examples/01FCX95ZG80009QXBMY7YYTVBJ.webp) | ![DIESOFCRINGE revt](examples/4b16d8d9b0cefe207c06cfbe4b109faa08e27961.webp) |
+| `DIESOFCRINGE iscalex` | ![DIESOFCRINGE](examples/01FCX95ZG80009QXBMY7YYTVBJ.webp) | ![DIESOFCRINGE iscalex](examples/e2c4f64efc858154d5816e35ab61e161ee7cffea.webp) |
+| `DIESOFCRINGE iscaley` | ![DIESOFCRINGE](examples/01FCX95ZG80009QXBMY7YYTVBJ.webp) | ![DIESOFCRINGE iscaley](examples/3a6502e863a9c5d47f05fbd92cd0c8435434eb89.webp) |
+| `DIESOFCRINGE iscalet` | ![DIESOFCRINGE](examples/01FCX95ZG80009QXBMY7YYTVBJ.webp) | ![DIESOFCRINGE iscalet](examples/cf1a0106ec861947d1f2e9f3743f73e5de4b327d.webp) |
+| `DIESOFCRINGE dscalex` | ![DIESOFCRINGE](examples/01FCX95ZG80009QXBMY7YYTVBJ.webp) | ![DIESOFCRINGE dscalex](examples/24d5f66ab01518b5c6af73e8828dbf2d76179997.webp) |
+| `DIESOFCRINGE dscaley` | ![DIESOFCRINGE](examples/01FCX95ZG80009QXBMY7YYTVBJ.webp) | ![DIESOFCRINGE dscaley](examples/e580e7be47f60ae6ac9af9e302eea9f366d47bf0.webp) |
+| `DIESOFCRINGE dscalet` | ![DIESOFCRINGE](examples/01FCX95ZG80009QXBMY7YYTVBJ.webp) | ![DIESOFCRINGE dscalet](examples/995cd8995ea9269944d5395d3796b03b0dbe5284.webp) |
 <!-- operators:unary:end -->
 
 ### Binary modifiers
-Binary modifiers take two emotes from stack, modifies them into single emote, then pushes result back to stack.
-- `>over` - puts one emote `over` another
-- `>stackx` - `stack`s emotes by `x` axis
-- `>stacky` - `stack`s emotes by `y` axis
-- `>stackt` - `stack`s emotes by `t`ime axis, so one emote is showed first, then other
+
+These combine the top two emotes into a single result.
+
+- `over` layers the second emote over the first.
+- `stackx` places them side by side.
+- `stacky` places the second below the first.
+- `stackt` plays the two emotes in sequence.
 
 <!-- operators:binary:start -->
 | command | stack before | stack after |
 |---|---|---|
-| `TrollDespair,SnowTime>over` | ![TrollDespair](examples/01EZPGMA6G00047EF100A1SBTF.webp) ![SnowTime](examples/01FE5VRARG000FV5W0DYEQ6JKP.webp) | ![TrollDespair,SnowTime>over](examples/0bec73feca45003e5c84ec79654f6bdd8afda75d.webp) |
-| `vahui,DIESOFCRINGE>stackx` | ![vahui](examples/01G7A85KAR00029YRR37CZ12TD.webp) ![DIESOFCRINGE](examples/01FCX95ZG80009QXBMY7YYTVBJ.webp) | ![vahui,DIESOFCRINGE>stackx](examples/9a2d4a90d095f8635786c590e320abe4311ef801.webp) |
-| `vahui,peepoClap>stacky` | ![vahui](examples/01G7A85KAR00029YRR37CZ12TD.webp) ![peepoClap](examples/01F6NET6G00009JYTB75QDKV1S.webp) | ![vahui,peepoClap>stacky](examples/923fcb67d38ebea57c04a80a888c1f0d56918e15.webp) |
-| `vahui,peepoClap>stackt` | ![vahui](examples/01G7A85KAR00029YRR37CZ12TD.webp) ![peepoClap](examples/01F6NET6G00009JYTB75QDKV1S.webp) | ![vahui,peepoClap>stackt](examples/12a2c42c866319e897c4a1547450451df52f7966.webp) |
+| `TrollDespair SnowTime over` | ![TrollDespair](examples/01EZPGMA6G00047EF100A1SBTF.webp) ![SnowTime](examples/01FE5VRARG000FV5W0DYEQ6JKP.webp) | ![TrollDespair SnowTime over](examples/0bec73feca45003e5c84ec79654f6bdd8afda75d.webp) |
+| `vahui DIESOFCRINGE stackx` | ![vahui](examples/01G7A85KAR00029YRR37CZ12TD.webp) ![DIESOFCRINGE](examples/01FCX95ZG80009QXBMY7YYTVBJ.webp) | ![vahui DIESOFCRINGE stackx](examples/9a2d4a90d095f8635786c590e320abe4311ef801.webp) |
+| `vahui peepoClap stacky` | ![vahui](examples/01G7A85KAR00029YRR37CZ12TD.webp) ![peepoClap](examples/01F6NET6G00009JYTB75QDKV1S.webp) | ![vahui peepoClap stacky](examples/923fcb67d38ebea57c04a80a888c1f0d56918e15.webp) |
+| `vahui peepoClap stackt` | ![vahui](examples/01G7A85KAR00029YRR37CZ12TD.webp) ![peepoClap](examples/01F6NET6G00009JYTB75QDKV1S.webp) | ![vahui peepoClap stackt](examples/12a2c42c866319e897c4a1547450451df52f7966.webp) |
 <!-- operators:binary:end -->
 
 ## Known limitations

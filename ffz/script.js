@@ -1,8 +1,35 @@
 (() => {
     const type = 'twemod';
-    const operand = /(?:[0-9]+\.)?[-A-Za-z0-9_():]{1,99}/;
-    const operator = />(?:dup|swap|over|gray|rave|shake|slide_in|rev[xyt]|stack[xyt]|[id]?scale[xyt])/;
-    const query = new RegExp(`^${operand.source}(?:,${operand.source}|${operator.source})+$`);
+    const unary = /^(?:gray|rave|shake|slide_in|rev[xyt]|[id]scale[xyt])$/;
+    const binary = /^(?:over|stack[xyt]|scale[xyt])$/;
+
+    // As in logic.ParseMessage, only take a span ending in a modifier
+    // that leaves one result. Preserve the original spacing for fallback.
+    function combinationEnd(words, start) {
+        let depth = 0, end = -1;
+        for (let i = start; i < words.length && i < start + 40; i++) {
+            const word = words[i][0];
+            const op = word.replace(/[!?.]+$/, '');
+            if (op === 'dup') {
+                if (!depth) break;
+                depth++;
+            } else if (op === 'swap') {
+                if (depth < 2) break;
+            } else if (binary.test(op)) {
+                if (depth < 2) break;
+                depth--;
+            } else if (unary.test(op)) {
+                if (!depth) break;
+            } else {
+                if (/[,>]/.test(word) || word.includes('://')) break;
+                depth++;
+                continue;
+            }
+            if (depth === 1) end = i;
+            if (op !== word) break;
+        }
+        return end;
+    }
 
     function process(tokens, msg) {
         const channel = msg?.sourceRoomID || msg?.roomID || msg?.roomId;
@@ -10,20 +37,25 @@
 
         const out = [];
         for (const token of tokens) {
-            if (token.type !== 'text' || !token.text.includes('>')) {
+            if (token.type !== 'text') {
                 out.push(token);
                 continue;
             }
 
+            const words = [...token.text.matchAll(/\S+/g)];
             let start = 0;
-            for (const match of token.text.matchAll(/\S+/g)) {
-                const text = match[0].replace(/[!?.]$/, '');
-                if (text.length > 256 || !text.includes('>') || !query.test(text)) continue;
+            for (let i = 0; i < words.length; i++) {
+                const end = combinationEnd(words, i);
+                if (end < 0) continue;
+                const index = words[i].index;
+                const text = token.text.slice(index, words[end].index + words[end][0].length).replace(/[!?.]+$/, '');
+                if ([...text].length > 256) continue;
 
-                if (start < match.index)
-                    out.push({...token, text: token.text.slice(start, match.index)});
+                if (start < index)
+                    out.push({...token, text: token.text.slice(start, index)});
                 out.push({type, text, channel});
-                start = match.index + text.length;
+                start = index + text.length;
+                i = end;
             }
             if (start < token.text.length)
                 out.push({...token, text: token.text.slice(start)});

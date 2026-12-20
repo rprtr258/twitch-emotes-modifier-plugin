@@ -4,7 +4,6 @@ go 1.26.0
 
 require (
 	github.com/gen2brain/webp v0.6.4
-	github.com/hedhyw/rex v1.1.0
 	github.com/labstack/echo/v4 v4.16.6
 	github.com/pkg/errors v0.9.1
 	github.com/rprtr258/xerr v0.1.4

@@ -5,7 +5,7 @@
     "short_name": "Twemod",
     "version": "0.1.0",
     "author": "rprtr258",
-    "description": "Render combinations of channel 7TV emotes in chat. Try an emote name followed by >dup>revx>stackx.",
+    "description": "Render combinations of channel 7TV emotes in chat. Try an emote name followed by dup revx stackx.",
     "requires": []
   }
 ]

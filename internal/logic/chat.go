@@ -2,6 +2,7 @@ package logic
 
 import (
 	"strings"
+	"unicode/utf8"
 
 	"github.com/gen2brain/webp"
 	"github.com/pkg/errors"
@@ -14,47 +15,54 @@ import (
 // RenderChat resolves channel aliases before evaluation so the cache keys
 // include the underlying emote IDs, even when two rooms use the same name.
 func RenderChat(repo seventv.Repository, ids map[string]string, query string) (string, error) {
-	return renderChat(repo, ids, query, repository.EmotesRepository{})
+	return renderChat(repo, ids, query, repository.EmotesRepository{}, nil)
 }
 
-// RenderPreview keeps all source and generated images in memory.
-func RenderPreview(repo seventv.Repository, ids map[string]string, query string) ([]byte, error) {
-	store := repository.EmotesRepository{Memory: make(map[string][]byte)}
-	id, err := renderChat(repo, ids, query, store)
-	if err != nil {
-		return nil, err
-	}
-	return store.Memory[id], nil
-}
-
-func renderChat(repo seventv.Repository, ids map[string]string, query string, store repository.EmotesRepository) (string, error) {
-	if len(query) > 256 {
+func renderChat(repo seventv.Repository, ids map[string]string, query string, store repository.EmotesRepository, trace *previewTrace) (string, error) {
+	if utf8.RuneCountInString(query) > 256 {
 		return "", errors.New("combination exceeds 256 characters")
 	}
-	if !strings.Contains(query, ">") {
-		return "", errors.New("missing modifier (try >revx)")
-	}
-	raw := TokenRE.FindAllString(query, -1)
+	raw := strings.Fields(query)
 	if len(raw) > 40 {
 		return "", errors.New("combination exceeds 40 tokens")
 	}
-	if strings.Join(raw, "") != query {
-		return "", errors.New("unrecognized modifier or invalid character in combination")
-	}
 
 	tokens := ParseTokens(raw)
+	if trace != nil {
+		if len(raw) == 0 {
+			return "", errors.New("enter an emote or combination")
+		}
+		trace.words = raw
+		// A bare channel alias may itself be a modifier name or number.
+		if len(raw) == 1 {
+			tokens[0] = seventvEmoteToken(raw[0])
+		}
+	}
+	hasModifier := false
 	for i, tok := range tokens {
-		switch v := tok.(type) {
-		case floatToken:
+		if _, ok := tok.(modifierToken); ok {
+			hasModifier = true
+			continue
+		}
+		// Channel aliases can be numeric (for example, 1984).
+		if id, ok := ids[raw[i]]; ok {
+			tokens[i] = intermediateEmoteToken(id)
+			continue
+		}
+		if v, ok := tok.(floatToken); ok {
 			if v < 0.125 || v > 4 {
 				return "", errors.Errorf("scale %g is outside the allowed range of 0.125 to 4", v)
 			}
-		case seventvEmoteToken:
-			id, ok := ids[string(v)]
-			if !ok {
-				return "", errors.Errorf("unknown channel emote: %s", v)
-			}
-			tokens[i] = intermediateEmoteToken(id)
+			continue
+		}
+		return "", errors.Errorf("unknown channel emote: %s", raw[i])
+	}
+	if !hasModifier {
+		if trace == nil {
+			return "", errors.New("missing modifier (try revx)")
+		}
+		if len(tokens) > 1 {
+			return "", errors.New("use a modifier such as stackx to combine multiple emotes")
 		}
 	}
 
@@ -72,7 +80,7 @@ func renderChat(repo seventv.Repository, ids map[string]string, query string, st
 		}
 	}
 
-	return processQuery("", tokens, stack{chat: true, store: store})
+	return processQuery("", tokens, stack{chat: true, store: store, trace: trace})
 }
 
 // Bound allocations before each transform, including the repeated frames
@@ -85,32 +93,32 @@ func checkChatSize(name modifierToken, args []token, imgs []*webp.WEBP) error {
 	bounds := imgs[0].Image[0].Bounds()
 	width, height, frames := bounds.Dx(), bounds.Dy(), len(imgs[0].Image)
 	switch name {
-	case ">iscalex":
+	case "iscalex":
 		width *= 2
-	case ">iscaley":
+	case "iscaley":
 		height *= 2
-	case ">dscalex":
+	case "dscalex":
 		width /= 2
-	case ">dscaley":
+	case "dscaley":
 		height /= 2
-	case ">scalex":
+	case "scalex":
 		width = int(float64(width) * float64(args[1].(floatToken)))
-	case ">scaley":
+	case "scaley":
 		height = int(float64(height) * float64(args[1].(floatToken)))
-	case ">stackt", ">stackx", ">stacky", ">over":
+	case "stackt", "stackx", "stacky", "over":
 		second := imgs[1].Image[0].Bounds()
 		switch name {
-		case ">stackx":
+		case "stackx":
 			width += second.Dx()
-		case ">stacky":
+		case "stacky":
 			height += second.Dy()
-		case ">stackt":
+		case "stackt":
 			if bounds.Size() != second.Size() {
 				return errors.Errorf("frame sizes must match, got %dx%d and %dx%d", width, height, second.Dx(), second.Dy())
 			}
 		}
 		frames += len(imgs[1].Image)
-		if name != ">stackt" {
+		if name != "stackt" {
 			a, b := imgs[0], imgs[1]
 			ta, tb := duration(a), duration(b)
 			if ta < tb {
@@ -136,7 +144,7 @@ func checkChatSize(name modifierToken, args []token, imgs []*webp.WEBP) error {
 	if width*height*frames > maxPixels {
 		return errors.Errorf("output is %dx%d across %d frames, exceeding the %d pixel limit", width, height, frames, maxPixels)
 	}
-	if name == ">rave" && duration(imgs[0]) == 0 {
+	if name == "rave" && duration(imgs[0]) == 0 {
 		return errors.New("rave requires an animation")
 	}
 	return nil

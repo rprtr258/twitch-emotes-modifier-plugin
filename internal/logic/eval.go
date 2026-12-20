@@ -30,6 +30,7 @@ func hash(request string) string {
 
 type stack struct {
 	store repository.EmotesRepository
+	trace *previewTrace
 	chat  bool
 	elems []token
 	err   error
@@ -205,21 +206,22 @@ func apply(
 	return nil
 }
 
+// Keep the original separators in cache keys for existing images.
 func popUnary(s *stack, name modifierToken) ([]token, string) {
 	arg := s.popEmote()
-	return []token{arg}, fmt.Sprintf("%s%s", arg, name)
+	return []token{arg}, fmt.Sprintf("%s>%s", arg, name)
 }
 
 func popLinear(s *stack, name modifierToken) ([]token, string) {
 	arg := s.popEmote()
 	coeff := s.popNum()
-	return []token{arg, floatToken(coeff)}, fmt.Sprintf("%s%s%f", arg, name, coeff)
+	return []token{arg, floatToken(coeff)}, fmt.Sprintf("%s>%s%f", arg, name, coeff)
 }
 
 func popBinary(s *stack, name modifierToken) ([]token, string) {
 	second := s.popEmote()
 	first := s.popEmote()
-	return []token{first, second}, fmt.Sprintf("%s,%s%s", first, second, name)
+	return []token{first, second}, fmt.Sprintf("%s,%s>%s", first, second, name)
 }
 
 func unaryOp(fn func(*webp.WEBP) (*webp.WEBP, error)) opFunc {
@@ -260,48 +262,46 @@ func fixedScale(
 // and applies the transform. Adding a modifier means adding a function in
 // the modifiers package and one entry here.
 var opTable = map[modifierToken]opFunc{
-	">revx":     unaryOp(modifiers.ReverseX),
-	">revy":     unaryOp(modifiers.ReverseY),
-	">revt":     unaryOp(modifiers.ReverseT),
-	">gray":     unaryOp(modifiers.Gray),
-	">shake":    unaryOp(modifiers.Shake),
-	">slide_in": unaryOp(modifiers.SlideIn),
-	">rave":     unaryOp(modifiers.Rave),
-	">scalex":   linearOp(modifiers.ScaleX),
-	">scaley":   linearOp(modifiers.ScaleY),
-	">scalet":   linearOp(modifiers.ScaleT),
-	">iscalex":  unaryOp(fixedScale(modifiers.ScaleX, 2.0)),
-	">iscaley":  unaryOp(fixedScale(modifiers.ScaleY, 2.0)),
-	">iscalet":  unaryOp(fixedScale(modifiers.ScaleT, 2.0)),
-	">dscalex":  unaryOp(fixedScale(modifiers.ScaleX, 0.5)),
-	">dscaley":  unaryOp(fixedScale(modifiers.ScaleY, 0.5)),
-	">dscalet":  unaryOp(fixedScale(modifiers.ScaleT, 0.5)),
-	">over":     binaryOp(modifiers.Over),
-	">stackx":   binaryOp(modifiers.StackX),
-	">stacky":   binaryOp(modifiers.StackY),
-	">stackt":   binaryOp(modifiers.StackT),
+	"revx":     unaryOp(modifiers.ReverseX),
+	"revy":     unaryOp(modifiers.ReverseY),
+	"revt":     unaryOp(modifiers.ReverseT),
+	"gray":     unaryOp(modifiers.Gray),
+	"shake":    unaryOp(modifiers.Shake),
+	"slide_in": unaryOp(modifiers.SlideIn),
+	"rave":     unaryOp(modifiers.Rave),
+	"scalex":   linearOp(modifiers.ScaleX),
+	"scaley":   linearOp(modifiers.ScaleY),
+	"scalet":   linearOp(modifiers.ScaleT),
+	"iscalex":  unaryOp(fixedScale(modifiers.ScaleX, 2.0)),
+	"iscaley":  unaryOp(fixedScale(modifiers.ScaleY, 2.0)),
+	"iscalet":  unaryOp(fixedScale(modifiers.ScaleT, 2.0)),
+	"dscalex":  unaryOp(fixedScale(modifiers.ScaleX, 0.5)),
+	"dscaley":  unaryOp(fixedScale(modifiers.ScaleY, 0.5)),
+	"dscalet":  unaryOp(fixedScale(modifiers.ScaleT, 0.5)),
+	"over":     binaryOp(modifiers.Over),
+	"stackx":   binaryOp(modifiers.StackX),
+	"stacky":   binaryOp(modifiers.StackY),
+	"stackt":   binaryOp(modifiers.StackT),
 }
 
 // ProcessQuery evaluates a stack-language query and returns the id of the
 // resulting cached emote.
-// TODO: assert all characters are used in tokenizing
 func ProcessQuery(userID string, tokens []token) (string, error) {
 	return processQuery(userID, tokens, newStack())
 }
 
 func processQuery(userID string, tokens []token, stack stack) (string, error) {
-	for _, rawToken := range tokens {
+	for i, rawToken := range tokens {
 		switch token := rawToken.(type) {
 		case seventvEmoteToken, intermediateEmoteToken, floatToken:
 			stack.push(token)
 		case modifierToken:
 			switch token {
-			case ",":
-			case ">dup":
+			case "dup":
 				item := stack.pop()
 				stack.push(item)
 				stack.push(item)
-			case ">swap":
+			case "swap":
 				first := stack.pop()
 				second := stack.pop()
 				stack.push(first)
@@ -327,6 +327,9 @@ func processQuery(userID string, tokens []token, stack stack) (string, error) {
 				xerr.Message("unknown token type"),
 				xerr.Fields{"token": token},
 			)
+		}
+		if stack.trace != nil && stack.Err() == nil {
+			stack.trace.record(i, rawToken, stack.elems)
 		}
 	}
 

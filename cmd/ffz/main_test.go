@@ -83,7 +83,7 @@ func TestRenderChannel(t *testing.T) {
 	fake := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/v3/users/twitch/42":
-			_, _ = w.Write([]byte(`{"emote_set":{"emotes":[{"name":"Cat","id":"abc"},{"name":"Bad","id":"../unsafe"}]}}`))
+			_, _ = w.Write([]byte(`{"emote_set":{"emotes":[{"name":"забыл","id":"abc"},{"name":"Cat","id":"abc"},{"name":"Bad","id":"../unsafe"}]}}`))
 		case "/emote/abc/4x":
 			w.Header().Set("Content-Type", "image/webp")
 			_, _ = w.Write(data)
@@ -96,7 +96,7 @@ func TestRenderChannel(t *testing.T) {
 	render := func(q string) *httptest.ResponseRecorder {
 		return get(h, "/render/42?q="+url.QueryEscape(q))
 	}
-	w := render("Cat>dup>revx>stackx")
+	w := render("забыл  dup revx stackx")
 	require.Equal(t, http.StatusOK, w.Code, w.Body.String())
 	require.Equal(t, "image/webp", w.Header().Get("Content-Type"))
 	cfg, err := webp.DecodeConfig(bytes.NewReader(w.Body.Bytes()))
@@ -105,16 +105,20 @@ func TestRenderChannel(t *testing.T) {
 	require.Equal(t, 2, cfg.Height)
 
 	fake.Close()
-	require.Equal(t, http.StatusOK, render("Cat>revx").Code)
+	require.Equal(t, http.StatusOK, render("Cat revx").Code)
 	for q, reason := range map[string]string{
-		"Bad>revx":                             "unknown channel emote: Bad",
-		"Missing>gray":                         "unknown channel emote: Missing",
-		"Cat>revx!":                            "invalid character",
-		"Cat>stackx":                           ">stackx: expected emote",
-		"Cat>dup":                              "2 items remain",
-		"Cat>dup>iscaley>stackx":               "unequal heights on x-stack: 2 and 4",
-		"999,Cat>scalex":                       "scale 999",
-		"Cat" + strings.Repeat(">iscalex", 11): "2048 pixels",
+		"Cat>revx":                             "unknown channel emote",
+		"Cat,Cat over":                         "unknown channel emote",
+		"Cat":                                  "missing modifier",
+		"Cat" + strings.Repeat(" gray", 40):    "40 tokens",
+		"Bad revx":                             "unknown channel emote: Bad",
+		"Missing gray":                         "unknown channel emote: Missing",
+		"Cat revx!":                            "unknown channel emote: revx!",
+		"Cat stackx":                           "stackx: expected emote",
+		"Cat dup":                              "2 items remain",
+		"Cat dup iscaley stackx":               "unequal heights on x-stack: 2 and 4",
+		"999 Cat scalex":                       "scale 999",
+		"Cat" + strings.Repeat(" iscalex", 11): "2048 pixels",
 	} {
 		response := render(q)
 		require.Equal(t, http.StatusUnprocessableEntity, response.Code, q)

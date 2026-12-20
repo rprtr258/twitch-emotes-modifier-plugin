@@ -30,25 +30,25 @@ func TestProcessQueryEndToEnd(t *testing.T) {
 	)
 	swapSeventv(t, seventv.Repository{APIURL: server.URL, CDNURL: server.URL})
 
-	res, err := ProcessQuery(DefaultUserID, ParseQuery("TrollDespair>revx"))
+	res, err := ProcessQuery(DefaultUserID, ParseQuery("TrollDespair revx"))
 	require.NoError(t, err)
 	require.Equal(t, hash("TrollDespair>revx"), res)
 
 	_, err = os.Stat(res + ".webp")
 	require.NoError(t, err, "result must be stored in the object store")
 
-	res2, err := ProcessQuery(DefaultUserID, ParseQuery("TrollDespair,SnowTime>over"))
+	res2, err := ProcessQuery(DefaultUserID, ParseQuery("TrollDespair SnowTime over"))
 	require.NoError(t, err)
 	require.Equal(t, hash("TrollDespair,SnowTime>over"), res2)
 
 	// with the api down, both the ids cache and the object store make the
 	// same queries succeed
 	server.Close()
-	res, err = ProcessQuery(DefaultUserID, ParseQuery("TrollDespair>revx"))
+	res, err = ProcessQuery(DefaultUserID, ParseQuery("TrollDespair revx"))
 	require.NoError(t, err)
 	require.Equal(t, hash("TrollDespair>revx"), res)
 
-	res2, err = ProcessQuery(DefaultUserID, ParseQuery("TrollDespair,SnowTime>over"))
+	res2, err = ProcessQuery(DefaultUserID, ParseQuery("TrollDespair SnowTime over"))
 	require.NoError(t, err)
 	require.Equal(t, hash("TrollDespair,SnowTime>over"), res2)
 }
@@ -58,6 +58,6 @@ func TestProcessQueryUnknownEmote(t *testing.T) {
 	server := seventvtest.Fake(t, map[string]string{}, seventvtest.SolidAnimWebp(t))
 	swapSeventv(t, seventv.Repository{APIURL: server.URL, CDNURL: server.URL})
 
-	_, err := ProcessQuery(DefaultUserID, ParseQuery("NoSuchEmote>revx"))
+	_, err := ProcessQuery(DefaultUserID, ParseQuery("NoSuchEmote revx"))
 	require.ErrorContains(t, err, "no emote found")
 }

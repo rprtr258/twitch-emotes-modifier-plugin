@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"sync/atomic"
 	"time"
+	"unicode/utf8"
 
 	"github.com/rprtr258/twitch-emotes-modifier-plugin/internal/logic"
 	"github.com/rprtr258/twitch-emotes-modifier-plugin/repository/seventv"
@@ -74,7 +75,7 @@ func handler(repo seventv.Repository) http.Handler {
 			http.Error(w, "expected a numeric Twitch channel ID", http.StatusBadRequest)
 			return
 		}
-		if query == "" || len(query) > 256 {
+		if query == "" || utf8.RuneCountInString(query) > 256 {
 			http.Error(w, "enter a combination between 1 and 256 characters", http.StatusBadRequest)
 			return
 		}

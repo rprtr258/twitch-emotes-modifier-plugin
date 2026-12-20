@@ -3,6 +3,7 @@ package logic
 import (
 	"image"
 	"image/color"
+	"strings"
 	"testing"
 
 	"github.com/gen2brain/webp"
@@ -18,7 +19,7 @@ func TestChatStackXExample(t *testing.T) {
 	require.NoError(t, err)
 	b, err := repository.LoadFile("../../examples/01FCX95ZG80009QXBMY7YYTVBJ.webp")
 	require.NoError(t, err)
-	require.NoError(t, checkChatSize(">stackx", nil, []*webp.WEBP{a, b}))
+	require.NoError(t, checkChatSize("stackx", nil, []*webp.WEBP{a, b}))
 }
 
 func TestChatFrameLimits(t *testing.T) {
@@ -32,10 +33,10 @@ func TestChatFrameLimits(t *testing.T) {
 	}
 	a := animation(128, 700, 100)
 	// Both animations change at the same time, producing 700 frames, not 1400.
-	require.NoError(t, checkChatSize(">stackx", nil, []*webp.WEBP{a, a}))
-	require.ErrorContains(t, checkChatSize(">stackt", nil, []*webp.WEBP{a, a}), "1400 frames")
-	require.ErrorContains(t, checkChatSize(">stackx", nil, []*webp.WEBP{a, animation(512, 700, 100)}), "pixel limit")
-	require.ErrorContains(t, checkChatSize(">over", nil, []*webp.WEBP{a, animation(128, 2, 1)}), "exceeds 1200 frames")
+	require.NoError(t, checkChatSize("stackx", nil, []*webp.WEBP{a, a}))
+	require.ErrorContains(t, checkChatSize("stackt", nil, []*webp.WEBP{a, a}), "1400 frames")
+	require.ErrorContains(t, checkChatSize("stackx", nil, []*webp.WEBP{a, animation(512, 700, 100)}), "pixel limit")
+	require.ErrorContains(t, checkChatSize("over", nil, []*webp.WEBP{a, animation(128, 2, 1)}), "exceeds 1200 frames")
 }
 
 func TestChatCacheUsesResolvedEmoteIDs(t *testing.T) {
@@ -45,11 +46,13 @@ func TestChatCacheUsesResolvedEmoteIDs(t *testing.T) {
 
 	render := func(name, id string) string {
 		t.Helper()
-		result, err := RenderChat(seventv.Repository{}, map[string]string{name: id}, name+">dup>revx>stackx")
+		result, err := RenderChat(seventv.Repository{}, map[string]string{name: id}, name+" dup revx stackx")
 		require.NoError(t, err)
 		return result
 	}
 	first := render("Cat", "first")
 	require.NotEqual(t, first, render("Cat", "second"))
 	require.Equal(t, first, render("Alias", "first"))
+	require.Equal(t, first, render("1984", "first"))
+	require.Equal(t, first, render(strings.Repeat("з", 130), "first"))
 }

@@ -1,10 +1,16 @@
 importScripts('./wasm_exec.js');
 
-// Each worker owns a single Go run, including its in-memory WebP cache.
-self.onmessage = async ({data: {module, room, query}}) => {
+// Go evaluates sequentially and waits for each lookup before requesting
+// the next one. This worker handles a single expression.
+self.lookupImage = (id, done) => {
+    self.onmessage = ({data}) => done(data);
+    postMessage({lookup: id});
+};
+
+self.onmessage = async ({data: {module, ids, query}}) => {
     try {
         const go = new Go();
-        go.argv = ['twemod', room, query];
+        go.argv = ['twemod', query, JSON.stringify(ids)];
         go.exit = code => {
             if (code) postMessage({error: 'The WebAssembly renderer stopped unexpectedly.'});
         };
