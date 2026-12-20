@@ -1,37 +1,86 @@
 name: CI
 
 on:
+  pull_request:
   push:
-    branches: ["*"]
+    # The Pages workflow calls this same suite on master.
+    branches-ignore: [master]
+  workflow_call:
+    inputs:
+      upload-pages:
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
 
 jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-go@v7
+      - uses: actions/checkout@v7.0.1
         with:
-          go-version-file: go.mod
-
-      # pkg/webp is a cgo package and needs libwebp headers to type-check
-      - name: Install libwebp headers
-        run: sudo apt-get update && sudo apt-get install -y libwebp-dev
-
-      - uses: golangci/golangci-lint-action@v9
+          persist-credentials: false
+      - uses: actions/setup-go@v7.1.0
+        with:
+          go-version: '1.26.x'
+          check-latest: true
+      - uses: golangci/golangci-lint-action@v9.3.0
+        with:
+          version: v2.16.0
+          install-only: true
+      - name: Check Go formatting and lint native and WebAssembly code
+        run: make lint
+      - name: Lint GitHub Actions workflows
+        run: make lint-workflows
 
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-go@v7
+      - uses: actions/checkout@v7.0.1
         with:
-          go-version-file: go.mod
-
-      # pkg/webp is a cgo package and needs libwebp headers to build
-      - name: Install libwebp headers
+          persist-credentials: false
+      - uses: actions/setup-go@v7.1.0
+        with:
+          go-version: '1.26.x'
+          check-latest: true
+      - name: Install native WebP libraries
         run: sudo apt-get update && sudo apt-get install -y libwebp-dev
+      - name: Verify modules, build, vet and test Go code
+        run: make check-go
 
-      - name: Run tests
-        run: go test ./...
+  vulnerabilities:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v7.1.0
+        with:
+          go-version: '1.26.x'
+          check-latest: true
+      - run: go install golang.org/x/vuln/cmd/govulncheck@v1.11.0
+      - name: Scan native and WebAssembly dependencies
+        run: make check-vulns
+
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v7.1.0
+        with:
+          go-version: '1.26.x'
+          check-latest: true
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 22
+      - name: Lint JavaScript and HTML
+        run: make lint-web
+      - name: Build the preview and test the FFZ add-on and WebAssembly worker
+        run: make check-web
+      - uses: actions/upload-pages-artifact@v5.0.1
+        if: inputs.upload-pages
+        with:
+          path: _site

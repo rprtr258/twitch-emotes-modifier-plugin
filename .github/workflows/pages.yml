@@ -13,31 +13,13 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pages: read
-    steps:
-      - uses: actions/checkout@v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-go@v7.1.0
-        with:
-          go-version-file: go.mod
-      - uses: actions/setup-node@v7.2.0
-        with:
-          node-version: 22
-      - uses: actions/configure-pages@v6.0.0
-      - run: make site
-      - name: Test the compiled preview
-        run: node --test cmd/wasm/preview.test.js
-      - uses: actions/upload-pages-artifact@v5.0.1
-        with:
-          path: _site
+  checks:
+    uses: ./.github/workflows/ci.yml
+    with:
+      upload-pages: true
 
   deploy:
-    needs: build
+    needs: checks
     runs-on: ubuntu-latest
     permissions:
       pages: write
@@ -46,5 +28,6 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - uses: actions/configure-pages@v6.0.0
       - id: deployment
         uses: actions/deploy-pages@v5.0.1

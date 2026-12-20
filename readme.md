@@ -26,6 +26,24 @@ The [Pages workflow](.github/workflows/pages.yml) builds, tests and publishes
 the static site on pushes to `master`. You can also run it from **Actions →
 Deploy preview to GitHub Pages → Run workflow**.
 
+### Continuous integration
+
+Run `make ci` to reproduce the [CI checks](.github/workflows/ci.yml) locally.
+Use the latest Go 1.26 patch, a C compiler for race detection, libwebp, Node.js 22
+with npm, golangci-lint v2.16.0 and govulncheck v1.11.0. Make downloads
+actionlint, Oxlint and HTML Validate on demand.
+
+- `make lint lint-workflows lint-web` checks Go formatting, Go and JavaScript
+  lint rules, the workflows and the preview HTML.
+- `make check-go` verifies modules, builds the native commands, runs vet for
+  native and WebAssembly targets, and runs tests with race detection and
+  coverage. It reruns the tests with the pure Go WebP backend.
+- `make check-vulns` scans both targets for known vulnerabilities.
+- `make check-web` builds the static site and tests the add-on and compiled worker.
+
+Pull requests and branch pushes run these checks. On `master`, Pages runs
+the same suite and deploys the tested site only after all checks pass.
+
 ## Use in Twitch chat with FrankerFaceZ
 
 **Emote Combinations** renders expressions in the messages you see, using the
