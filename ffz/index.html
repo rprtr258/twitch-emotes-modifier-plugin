@@ -1,5 +1,6 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Emote Combinations · 7TV preview</title>
@@ -31,21 +32,23 @@
     ol { padding-left: 22px }
     li { margin-bottom: 8px }
 </style>
+</head>
+<body>
 <main>
     <small>● &nbsp; 7TV &nbsp; / &nbsp; WebAssembly preview</small>
     <h1>Emote Combinations</h1>
     <p>Combine a Twitch channel’s 7TV emotes in your browser. Nothing is sent to chat.</p>
     <form>
-        <label>Twitch username<input name="username" value="rprtr258" autocapitalize="off" spellcheck="false" maxlength="26" required></label>
-        <label>Combination<input name="query" spellcheck="false" value="vahui>dup>revx>stackx" maxlength="256" required></label>
-        <button>Preview</button>
+        <label>Twitch username<input type="text" name="username" value="rprtr258" autocapitalize="off" spellcheck="false" maxlength="26" required></label>
+        <label>Combination<input type="text" name="query" spellcheck="false" value="vahui>dup>revx>stackx" maxlength="256" required></label>
+        <button type="submit">Preview</button>
     </form>
     <output aria-live="polite">Loading preview…</output>
     <div class="examples">
         <span>Try with rprtr258</span>
-        <button data-query="vahui>dup>revx>stackx">Mirror</button>
-        <button data-query="TrollDespair,SnowTime>over">Overlay</button>
-        <button data-query="vahui,DIESOFCRINGE>stackx">Side by side</button>
+        <button type="button" data-query="vahui>dup>revx>stackx">Mirror</button>
+        <button type="button" data-query="TrollDespair,SnowTime>over">Overlay</button>
+        <button type="button" data-query="vahui,DIESOFCRINGE>stackx">Side by side</button>
     </div>
     <section id="dev" hidden>
         <h2>Enable on Twitch</h2>
@@ -72,4 +75,5 @@
     </footer>
 </main>
 <script src="./preview.js"></script>
+</body>
 </html>

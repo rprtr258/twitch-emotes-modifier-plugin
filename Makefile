@@ -17,19 +17,55 @@ bump:
 test:
 	@go test ./...
 
-# run linters
+# check Go formatting and lint native and WebAssembly packages
 .PHONY: lint
 lint:
-	@golangci-lint run
+	golangci-lint config verify
+	golangci-lint fmt --diff
+	golangci-lint run ./...
+	GOOS=js GOARCH=wasm golangci-lint run ./cmd/wasm
+
+# validate GitHub Actions workflows
+.PHONY: lint-workflows
+lint-workflows:
+	go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
+
+# lint JavaScript and validate the preview HTML
+.PHONY: lint-web
+lint-web:
+	npx --yes oxlint@1.98.0 --deny-warnings ffz cmd/wasm
+	npx --yes html-validate@11.29.0 ffz/index.html
 
 # apply formatters
 .PHONY: format
 format:
 	@golangci-lint fmt
 
-# run ci checks: lint and that fmt makes no changes
+# check dependencies, build, vet, race-test and exercise the pure Go WebP backend
+.PHONY: check-go
+check-go:
+	go mod verify
+	go mod tidy -diff
+	go build ./...
+	go vet ./...
+	GOOS=js GOARCH=wasm go vet ./cmd/wasm
+	go test -race -cover ./...
+	go test -tags nodynamic ./...
+
+# scan the native app and the browser worker for known vulnerabilities
+.PHONY: check-vulns
+check-vulns:
+	govulncheck ./...
+	GOOS=js GOARCH=wasm govulncheck ./cmd/wasm
+
+# test the FFZ add-on and the compiled WebAssembly preview
+.PHONY: check-web
+check-web: site
+	node --test ffz/*.test.js cmd/wasm/*.test.js
+
+# run the same checks as GitHub Actions
 .PHONY: ci
-ci: lint
+ci: lint lint-workflows lint-web check-go check-vulns check-web
 
 # run reflex/api
 .PHONY: watch-api
