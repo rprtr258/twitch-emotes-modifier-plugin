@@ -10,7 +10,11 @@ import (
 	"github.com/rprtr258/xerr"
 )
 
-type EmotesRepository struct{}
+// The zero value stores WebPs on disk. A browser worker supplies a fresh
+// map for each preview and discards it when the render finishes.
+type EmotesRepository struct {
+	Memory map[string][]byte
+}
 
 func objectErr(err error, message, objectID string) error {
 	return xerr.New(
@@ -39,7 +43,10 @@ func LoadFile(filename string) (*webp.WEBP, error) {
 	return anim, nil
 }
 
-func (EmotesRepository) LoadObject(objectID string) (*webp.WEBP, error) {
+func (r EmotesRepository) LoadObject(objectID string) (*webp.WEBP, error) {
+	if r.Memory != nil {
+		return webp.DecodeAll(bytes.NewReader(r.Memory[objectID]))
+	}
 	anim, err := LoadFile(objectID + ".webp")
 	if err != nil {
 		return nil, objectErr(err, "failed loading object", objectID)
@@ -49,7 +56,11 @@ func (EmotesRepository) LoadObject(objectID string) (*webp.WEBP, error) {
 }
 
 // SaveRaw stores encoded webp bytes in the object store.
-func (EmotesRepository) SaveRaw(data []byte, objectID string) error {
+func (r EmotesRepository) SaveRaw(data []byte, objectID string) error {
+	if r.Memory != nil {
+		r.Memory[objectID] = data
+		return nil
+	}
 	if err := os.WriteFile(objectID+".webp", data, 0o666); err != nil {
 		return xerr.New(
 			xerr.Errors{err},
@@ -73,7 +84,11 @@ func (r EmotesRepository) SaveObject(enc *webp.WEBP, objectID string) error {
 	return nil
 }
 
-func (EmotesRepository) IsCached(emoteID string) bool {
+func (r EmotesRepository) IsCached(emoteID string) bool {
+	if r.Memory != nil {
+		_, ok := r.Memory[emoteID]
+		return ok
+	}
 	imageFilename := emoteID + ".webp"
 	_, err := os.Stat(imageFilename)
 	return err == nil

@@ -2,6 +2,106 @@
 
 Modify and combine twitch emotes to create new ones.
 
+## Preview in the browser
+
+The [GitHub Pages preview](https://rprtr258.github.io/twitch-emotes-modifier-plugin/)
+runs the Go renderer in a WebAssembly worker. Enter a Twitch username such as
+`rprtr258` and a combination such as `vahui,DIESOFCRINGE>stackx`. The browser
+looks up the username with [DecAPI](https://decapi.me/), then requests the
+channel’s emote set and source images from 7TV. The expression and generated
+images stay in the browser. The preview needs internet access and works
+without a rendering server, Twitch credentials or an FFZ installation.
+
+### Build and deploy
+
+Run `make site` with Go 1.26 and Make. The static files in `_site/` include
+the matching Go WebAssembly runtime. To test them locally, run
+`python3 -m http.server 8080 --bind 127.0.0.1 --directory _site` and open
+[localhost:8080](http://localhost:8080/). Use `node --test cmd/wasm/preview.test.js`
+after building to test the worker with a local WebP fixture.
+
+In [Settings → Pages](https://github.com/rprtr258/twitch-emotes-modifier-plugin/settings/pages),
+set **Build and deployment → Source** to **GitHub Actions** once.
+The [Pages workflow](.github/workflows/pages.yml) builds, tests and publishes
+the static site on pushes to `master`. You can also run it from **Actions →
+Deploy preview to GitHub Pages → Run workflow**.
+
+## Use in Twitch chat with FrankerFaceZ
+
+**Emote Combinations** renders expressions in the messages you see, using the
+7TV emote set of the Twitch channel that sent each message. Twitch still sends
+the original text. Other viewers need the add-on and their own running server
+to see the images. No Twitch login or API key is needed by the server.
+
+### Local installation
+
+1. Install the [FrankerFaceZ User Script](https://www.frankerfacez.com/)
+   using a userscript manager such as Tampermonkey. Disable any duplicate
+   FFZ browser extension. The [FFZ development instructions](https://github.com/FrankerFaceZ/Add-Ons#getting-started)
+   require the userscript for local add-ons.
+2. With Go 1.26, Make and OpenSSL installed, run `make dev` from the repository
+   root. Leave it running while using Twitch. This starts both the add-on server
+   and renderer on the loopback interface. No separate API or Node build is needed.
+3. Open [the local preview](https://localhost:8001/) in the same browser profile
+   you use for Twitch. Accept the self-signed certificate for this localhost
+   server if prompted. You should see two mirrored emotes. You can try other
+   combinations here without posting to chat.
+4. On Twitch, open **FFZ Control Center → Add-Ons → Development** and enable
+   **Use Local Development Server**. Reload Twitch and allow local network
+   access if the browser asks.
+5. Return to **Add-Ons**, select **All** and clear the Control Center search.
+   Search for `twemod` and click **Enable** on **Emote Combinations (twemod)**.
+
+### Try it
+
+Write a combination as a single word anywhere in a chat message. For example,
+the preview uses the channel `rprtr258` (Twitch ID `70930005`).
+
+- `vahui>dup>revx>stackx` puts a mirrored copy next to the original.
+- `TrollDespair,SnowTime>over` layers snow over the first emote.
+- `hello vahui>gray!` changes only the emote and keeps the punctuation.
+
+In another channel, replace the names with that channel's exact 7TV aliases.
+Native Twitch, BTTV and FFZ emotes are outside the renderer's current scope.
+Hover over a result to see its expression. If a name is missing, a combination
+is invalid or too large, or the server is offline, the text stays visible.
+To see why a combination failed, enter it and the same Twitch username in
+the [local preview](https://localhost:8001/). The result area shows the
+renderer’s error, including mismatched dimensions or exceeded limits.
+
+Only the room ID and matching expressions are requested from localhost.
+The server fetches channel sets and images from 7TV, caches sets for ten
+minutes and saves WebPs in the repository root. Chat expressions are limited
+to 256 characters and 40 tokens, with explicit scale factors from 0.125 to 4.
+Each transform allows up to 2048 pixels per side, 1200 frames and 33,554,432
+pixels across all frames (128 MiB of RGBA output).
+
+### Troubleshooting and development
+
+- **Missing add-on** — Copy `https://localhost:8001/script/addons.json` into a
+  new tab in the browser profile running Twitch. Accept the local development
+  certificate if prompted and check that the JSON lists `twemod`. Opening it
+  in an editor's built-in browser only covers that browser. Reload Twitch.
+- **Check the connection** — The [preview](https://localhost:8001/) shows the
+  most recent cross-origin requests for the manifest and add-on script since startup.
+  Opening the manifest directly does not count. In Chrome, click the site
+  controls beside the **Twitch** address, open **Site settings** and check
+  **Loopback network** (or **Local network access**). Allow it and reload Twitch.
+- **Still missing** — In the Twitch tab, open Developer Tools → Network, filter
+  by `localhost:8001` and reload. If there is no request for `addons.json`, check
+  that the userscript is active and the development setting stayed enabled.
+  If the browser blocked access to localhost, check the local or loopback
+  network permission for Twitch in site settings.
+- **Restart** — Use Ctrl+C to stop the server and `make dev` to start it again.
+  The localhost certificate and key are kept under `$XDG_CACHE_HOME/twemod`
+  (by default `~/.cache/twemod`). The server does not install a system trust root.
+- **Edit** — Reload Twitch after changing `ffz/script.js` or `ffz/addons.json`.
+  Rebuild with `make site` after preview changes. Restart `make dev` after
+  server changes. Run `go test ./...` and
+  `node --test ffz/script.test.js` for the renderer and add-on tests.
+- **Remove** — Disable **Emote Combinations** and **Use Local Development Server**
+  in FFZ, then stop the server.
+
 ## How to use
 
 This project defines stack language used like this:

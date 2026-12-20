@@ -17,12 +17,7 @@ import (
 // DefaultUserID is the 7tv user whose emote set is searched for emote names.
 const DefaultUserID = "01FGH31ADR00047CPSV86K53E0"
 
-// emotesRepo is the local content-addressed object store the evaluator
-// reads and writes intermediate emotes from.
-var (
-	emotesRepo  = repository.EmotesRepository{}
-	seventvRepo = seventv.Repository{}
-)
+var seventvRepo = seventv.Repository{}
 
 // hash computes the content-addressed cache key of an intermediate emote.
 // The key format is an on-disk contract: it must not change, or every
@@ -34,6 +29,8 @@ func hash(request string) string {
 }
 
 type stack struct {
+	store repository.EmotesRepository
+	chat  bool
 	elems []token
 	err   error
 }
@@ -116,7 +113,7 @@ func (s *stack) popEmote() token {
 	}
 }
 
-func emote(userID string, emoteToken token) (*webp.WEBP, error) {
+func (s *stack) emote(userID string, emoteToken token) (*webp.WEBP, error) {
 	var emoteID string
 	switch tok := emoteToken.(type) {
 	case intermediateEmoteToken:
@@ -128,13 +125,13 @@ func emote(userID string, emoteToken token) (*webp.WEBP, error) {
 			return nil, err
 		}
 
-		if !emotesRepo.IsCached(emoteID) {
+		if !s.store.IsCached(emoteID) {
 			data, err := seventvRepo.Download7tvEmote(emoteID)
 			if err != nil {
 				return nil, err
 			}
 
-			if err := emotesRepo.SaveRaw(data, emoteID); err != nil {
+			if err := s.store.SaveRaw(data, emoteID); err != nil {
 				return nil, err
 			}
 		}
@@ -145,7 +142,7 @@ func emote(userID string, emoteToken token) (*webp.WEBP, error) {
 		)
 	}
 
-	return emotesRepo.LoadObject(emoteID)
+	return s.store.LoadObject(emoteID)
 }
 
 type opFunc func(userID string, s *stack, name modifierToken) error
@@ -166,14 +163,14 @@ func apply(
 	}
 
 	newEmote := hash(key)
-	if !emotesRepo.IsCached(newEmote) {
+	if !s.store.IsCached(newEmote) {
 		// only emote operands need loading; e.g. linear modifiers also pop a
 		// float coefficient that is passed through to the run function
 		imgs := make([]*webp.WEBP, 0, len(args))
 		for _, arg := range args {
 			switch arg.(type) {
 			case seventvEmoteToken, intermediateEmoteToken:
-				img, err := emote(userID, arg)
+				img, err := s.emote(userID, arg)
 				if err != nil {
 					return err
 				}
@@ -181,15 +178,24 @@ func apply(
 			}
 		}
 
+		if s.chat {
+			if err := checkChatSize(name, args, imgs); err != nil {
+				return err
+			}
+		}
+
 		enc, err := run(args, imgs)
 		if err != nil {
+			if s.chat {
+				return err
+			}
 			return xerr.New(
 				xerr.Errors{err},
 				xerr.Fields{"modifier": name},
 			)
 		}
 
-		if err := emotesRepo.SaveObject(enc, newEmote); err != nil {
+		if err := s.store.SaveObject(enc, newEmote); err != nil {
 			return err
 		}
 	}
@@ -280,7 +286,10 @@ var opTable = map[modifierToken]opFunc{
 // resulting cached emote.
 // TODO: assert all characters are used in tokenizing
 func ProcessQuery(userID string, tokens []token) (string, error) {
-	stack := newStack()
+	return processQuery(userID, tokens, newStack())
+}
+
+func processQuery(userID string, tokens []token, stack stack) (string, error) {
 	for _, rawToken := range tokens {
 		switch token := rawToken.(type) {
 		case seventvEmoteToken, intermediateEmoteToken, floatToken:
@@ -307,6 +316,9 @@ func ProcessQuery(userID string, tokens []token) (string, error) {
 				}
 
 				if err := op(userID, &stack, token); err != nil {
+					if stack.chat {
+						return "", errors.Wrap(err, string(token))
+					}
 					return "", err
 				}
 			}
@@ -323,6 +335,9 @@ func ProcessQuery(userID string, tokens []token) (string, error) {
 	}
 
 	if stack.len() != 1 {
+		if stack.chat {
+			return "", errors.Errorf("expected one result, but %d items remain on the stack", stack.len())
+		}
 		return "", errors.Errorf("stack has more than single item (or none): %v", stack)
 	}
 

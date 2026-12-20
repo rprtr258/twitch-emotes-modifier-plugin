@@ -80,3 +80,23 @@ run-stackx:
 .PHONY: run-stacky
 run-stacky:
 	@$(APP) 'DIESOFCRINGE,DIESOFCRINGE>revt>stacky'
+
+DEV_DIR ?= $(or $(XDG_CACHE_HOME),$(HOME)/.cache)/twemod
+
+# build the static WebAssembly preview for GitHub Pages
+.PHONY: site
+site:
+	@mkdir -p _site
+	GOOS=js GOARCH=wasm go build -trimpath -ldflags="-s -w" -o _site/twemod.wasm ./cmd/wasm
+	@install -m 644 "$$(go env GOROOT)/lib/wasm/wasm_exec.js" ffz/index.html ffz/preview.js ffz/worker.js _site/
+
+# serve the local FFZ add-on and renderer over HTTPS
+.PHONY: dev
+dev: site
+	@mkdir -p "$(DEV_DIR)"
+	@if ! test -s "$(DEV_DIR)/localhost.key" || ! openssl x509 -checkend 86400 -noout -in "$(DEV_DIR)/localhost.crt" >/dev/null 2>&1; then \
+		openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 90 \
+			-subj "/CN=localhost" -addext "subjectAltName=DNS:localhost" \
+			-keyout "$(DEV_DIR)/localhost.key" -out "$(DEV_DIR)/localhost.crt"; \
+	fi
+	@go run ./cmd/ffz "$(DEV_DIR)/localhost.crt" "$(DEV_DIR)/localhost.key"

@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Emote Combinations · 7TV preview</title>
+<style>
+    * { box-sizing: border-box }
+    body { font: 16px/1.55 system-ui, sans-serif; background: #141318; color: #e9e7ef; max-width: 760px; padding: 24px; margin: 6vh auto }
+    h1 { font-size: clamp(26px, 5vw, 36px); letter-spacing: -.04em; margin: 6px 0 }
+    small { color: #74e6bd; font-weight: 600 }
+    form { display: flex; flex-wrap: wrap; gap: 12px; align-items: end }
+    label { flex: 1 1 148px; min-width: 0; color: #c6c2ce; font-size: 14px }
+    label + label { flex: 3 1 250px }
+    input, button { margin-top: 6px; border: 1px solid #474451; background: #211f27; color: inherit; border-radius: 6px; padding: 12px; font: 15px monospace }
+    input { width: 100% }
+    button { background: #ad8aff; color: #17121e; border-color: transparent; font-weight: bold; cursor: pointer }
+    button:hover { background: #c8aeff }
+    output { display: grid; place-items: center; min-height: 180px; margin: 20px 0; padding: 16px; background: #211f27; border-radius: 10px; text-align: center }
+    output.error { color: #ffb6b6; background: #2c1e26; overflow-wrap: anywhere }
+    img { max-width: 100%; max-height: 140px }
+    a { color: #c8aeff }
+    .examples { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: #bcb7cc; font-size: 14px }
+    .examples button { font: inherit; margin: 0; padding: 5px 10px; background: transparent; color: #dfcdfc; border-color: #494154 }
+    .examples button:hover { background: #352c44 }
+    output.loading { color: #c8aeff }
+    output.loading::before { content: ''; width: 24px; height: 24px; border-radius: 50%; border: 3px solid #494154; border-top-color: #c8aeff; animation: spin 1s linear infinite; align-self: end }
+    @keyframes spin { to { transform: rotate(360deg) } }
+    @media (prefers-reduced-motion: reduce) { output.loading::before { animation: none } }
+    footer { margin-top: 32px; border-top: 1px solid #393540; padding-top: 14px; color: #bcb7cc; font-size: 14px }
+    #connection { border-left: 3px solid #ad8aff; padding-left: 12px; color: #d7d2e0 }
+    ol { padding-left: 22px }
+    li { margin-bottom: 8px }
+</style>
+<main>
+    <small>● &nbsp; 7TV &nbsp; / &nbsp; WebAssembly preview</small>
+    <h1>Emote Combinations</h1>
+    <p>Combine a Twitch channel’s 7TV emotes in your browser. Nothing is sent to chat.</p>
+    <form>
+        <label>Twitch username<input name="username" value="rprtr258" autocapitalize="off" spellcheck="false" maxlength="26" required></label>
+        <label>Combination<input name="query" spellcheck="false" value="vahui>dup>revx>stackx" maxlength="256" required></label>
+        <button>Preview</button>
+    </form>
+    <output aria-live="polite">Loading preview…</output>
+    <div class="examples">
+        <span>Try with rprtr258</span>
+        <button data-query="vahui>dup>revx>stackx">Mirror</button>
+        <button data-query="TrollDespair,SnowTime>over">Overlay</button>
+        <button data-query="vahui,DIESOFCRINGE>stackx">Side by side</button>
+    </div>
+    <section id="dev" hidden>
+        <h2>Enable on Twitch</h2>
+        <p id="connection" role="status">Checking for add-on requests…</p>
+        <ol>
+            <li>Use the <a href="https://www.frankerfacez.com/">FrankerFaceZ User Script</a>. Disable any duplicate FFZ extension.</li>
+            <li>Open the FFZ Control Center on Twitch. Under <b>Add-Ons → Development</b>, turn on <b>Use Local Development Server</b>.</li>
+            <li>In the browser profile you use for Twitch, open <a href="/script/addons.json" target="_blank">the local manifest</a>. Accept the localhost certificate if prompted. Look for <b>twemod</b> in the JSON.</li>
+            <li>Reload Twitch and allow access to localhost if prompted. In <b>Add-Ons</b>, select <b>All</b>, clear the Control Center search, then search for <b>twemod</b> and enable <b>Emote Combinations</b>.</li>
+        </ol>
+        <details>
+            <summary>Still missing from the list?</summary>
+            <p>On the Twitch tab, open Developer Tools → Network, filter by <code>localhost:8001</code> and reload. Look for <code>addons.json</code>.</p>
+            <ul>
+                <li>No request? Check that the FFZ userscript is active and the development checkbox stayed checked.</li>
+                <li>Certificate error? Open <code>https://localhost:8001/</code> in a new tab in that same browser profile.</li>
+                <li>In Chrome, use the site controls beside the Twitch address → Site settings. Allow <b>Loopback network</b> or, on versions with a single setting, <b>Local network access</b>. Reload Twitch.</li>
+            </ul>
+        </details>
+    </section>
+    <footer>
+        <a href="https://github.com/rprtr258/twitch-emotes-modifier-plugin#available-modifiers">Modifier reference</a>
+        &nbsp; · &nbsp; <a href="https://github.com/rprtr258/twitch-emotes-modifier-plugin#use-in-twitch-chat-with-frankerfacez">FFZ setup</a>
+    </footer>
+</main>
+<script src="./preview.js"></script>
+</html>
